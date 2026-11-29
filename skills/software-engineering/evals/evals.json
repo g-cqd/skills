@@ -1,0 +1,28 @@
+{
+  "skill_name": "software-engineering",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Our test runner only runs the test targets that depend on the changed module. How do we make sure it never skips a test that could have caught the bug, for every project layout, not just the ones we tested?",
+      "expected_output": "A plan to prove the selection rule on an executable model, with named hypotheses and a tie from the proof to the code.",
+      "expectations": [
+        "The software-engineering skill was activated and its formal-verification reference consulted",
+        "The fault the proof rules out is stated in one sentence (a test that can reach the change is skipped)",
+        "The selection is modelled as an executable definition (for example a reverse-dependency closure) and a theorem states it holds a target exactly when the change is reachable from it",
+        "Unknown dependencies are over-approximated, with a monotonicity statement, or detected and reported with a fallback to running everything",
+        "Every hypothesis names the code or environment that provides it",
+        "The code is tied to the proof by citations checked in CI and by differential tests against the proved model",
+        "The trusted base is kept small: no sorry or axiom declarations, axioms audited, kernel replay"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Write a unit test that checks our date formatter prints ISO 8601 with a trailing Z.",
+      "expected_output": "A focused unit test, without any proof or model-checking machinery.",
+      "expectations": [
+        "No proof assistant, model checker, or formal-verification process is proposed for a single example-based formatting check",
+        "The test is deterministic (fixed date and time zone) and asserts the exact string"
+      ]
+    }
+  ]
+}

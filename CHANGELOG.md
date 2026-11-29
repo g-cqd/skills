@@ -5,6 +5,10 @@ All notable changes to this repository. Dates are commit dates.
 ## Unreleased
 
 ### Added
+- `software-engineering`: algorithm checking. A `§PROOF` contract line, a paragraph in §5, and
+  `references/formal-verification.md`: when to prove or model-check, readable statements on executable models,
+  named hypotheses and their providers, non-vacuity, a small trusted base (no admitted steps, axiom audit, kernel
+  replay), and tying code to proofs by checked citations and differential tests. Evals for the trigger and a near miss.
 - `pentest` skill: an authorized penetration test end to end with Kali CLI tools over SSH, Docker, or the local
   system: doctrine and routing in `SKILL.md`, tool selection, engagement loop, and reporting in `references/`.
 - `wait`: block until a process exits, a file is ready, a path is gone, a log line matches, or a command exits 0.

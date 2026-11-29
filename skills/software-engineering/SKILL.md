@@ -6,7 +6,8 @@ description: >-
   safety, security hardening, CI/CD, and release delivery, with Swift and Apple platform
   guidance. Use when rephrasing requirements, planning work, designing APIs or UIs,
   coding, reviewing diffs, removing overengineering, testing, fuzzing, debugging,
-  profiling latency/memory/energy, hardening apps/agents/CI, or shipping releases. Not for
+  proving or model-checking algorithms, profiling latency/memory/energy, hardening
+  apps/agents/CI, or shipping releases. Not for
   authoring agent skills, which is `skill-creator`.
 ---
 
@@ -29,6 +30,8 @@ Standalone, team- and language-agnostic engineering doctrine for high-assurance 
 §SIMPLEST  simplest correct design wins · delete ≻ inline ≻ flatten ≻ extract · promote reuse only on ≥2–3 users
 §PROSE     scarce 'why'-only comments · minimal consistent docstrings · lean README · concise commits/PRs
 §EVIDENCE  claim ⇒ executable proof (test | measurement | tool output) · ¬guess · ¬unmeasured perf claim
+§PROOF     ∀-input claim (selection ∧ closure ∧ verdict ∧ protocol) ⇒ machine-checked proof ∨ model check ·
+           executable model · named hypotheses ∧ their providers · ¬vacuous · 0 sorry/axiom · code ↔ proof cited ∧ diff-tested
 §BOUNDARY  every external input ∷ hostile · canonicalize → validate · allowlist ≻ denylist · 0 cross-scope leaks
 §BUILD     batch slice ⇒ 1 debug build + lint · narrow unit test ≤ 30 s · skip rebuild on nit · CI owns full suites
 §WAIT      long command ⇒ harness background job tools · never fixed sleep · never steal focus · clean scratch
@@ -130,6 +133,8 @@ See [references/planning-and-design.md](references/planning-and-design.md) when 
 5. Lock every bug fix with a regression test that fails without the fix and passes with it.
 
 See [references/testing-and-debugging.md](references/testing-and-debugging.md) for Swift Testing patterns, fuzzing/sanitizer matrices, mutation testing, and flaky-test playbooks.
+
+**Algorithm checking:** when a result must hold for every input (a selection that must not drop a case, a closure, a verdict, a protocol), prove it on an executable model (Lean 4, Rocq) or model-check it (TLA+/TLC), state every hypothesis with the code that provides it, show the hypotheses are satisfiable (or keep a buggy model that fails), keep zero admitted steps with audited axioms, and tie the code to the proof by checked citations both ways and differential tests against the proved model. See [references/formal-verification.md](references/formal-verification.md).
 
 ---
 
