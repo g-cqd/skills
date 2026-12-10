@@ -9,11 +9,16 @@
   "repository": "https://github.com/g-cqd/skills",
   "license": "MIT",
   "keywords": [
+    "agent-skills",
     "agents",
     "skills",
     "subagents",
     "claude-code",
+    "github-copilot",
     "codex",
+    "vibe",
+    "opencode",
+    "antigravity",
     "swift"
   ],
   "skills": "./skills",

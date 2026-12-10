@@ -1,34 +1,29 @@
 # Agent Harness
 
-A vendor-neutral set of **agent skills**, **specialized subagents**, and one **engineering
-standard** for AI coding harnesses: Claude Code, OpenAI Codex, Mistral Vibe, Google Antigravity (`agy`), OpenCode,
-Pi, and GitHub Copilot. One source, linked into each harness installed on the machine.
+A vendor-neutral set of **Agent Skills**, **4 lean subagents**, and one concise **working-agreements file (`AGENTS.md`)** for AI coding harnesses: Claude Code, GitHub Copilot (VS Code, CLI, SDK, Cloud Agent), OpenAI Codex, Mistral Vibe, Google Antigravity (`agy`), OpenCode, Pi, and Ask. One source, linked into each harness installed on the machine.
 
-- **Skills** teach an agent a domain when a task matches it: a Keychain review loads `secure-coding`, a SwiftUI bug
-  loads `swiftui`.
-- **Subagents** are scoped workers that the main agent delegates to, each on the cheapest model that can do its job.
-- **`AGENTS.md`** is the engineering standard: how to plan, write, review, test, and ship.
+- **Skills** load domain depth on demand when a task matches them (progressive disclosure): Swift/Apple APIs load `apple-docs`, end-to-end engineering loads `software-engineering`, Xcode workflows load `xcode`.
+- **Subagents** handle the four boundaries where context isolation, parallel fan-out, or read-only independence pays off (`scout`, `researcher`, `code-reviewer`, `verifier`), each on a cost-matched model tier; sequential coding stays in the main agent loop.
+- **`AGENTS.md`** is a short (~30-line) set of cross-repo working agreements: truth and verification, scope and restraint, security and repository hygiene, and progressive disclosure.
 
 ## Requirements
 
-- macOS or Linux, with `bash` and Python 3.9 or later. Nothing else: the install script and the build
-  script use only the Python standard library. The tests of `agents/build.py` need Python 3.11 or later (`tomllib`), and the skill validator
-  (`skills/skill-creator/scripts/quick_validate.py`) needs PyYAML.
-- At least one supported harness. `install.sh` links into each one it finds.
-- `git`, to fetch the two submodule skills. A download without git skips them and says so.
+- macOS or Linux, with `bash` and Python 3.9 or later. The install script and build script use only the Python standard library. `agents/tests` needs Python 3.11+ (`tomllib`), and `skills/skill-creator/scripts/quick_validate.py` needs `pyyaml`.
+- At least one supported harness. `install.sh` links into each one whose home directory exists on disk (or those named in `--harnesses`).
+- `git`, to fetch submodule skills (`third_party/SKILLS`). A download without git skips them and says so.
 - For the Xcode skill pack: a Mac with Xcode 27.1 or later. Elsewhere `install.sh` skips the pack and says so.
 
 ## Quick start
 
 ```bash
-git clone git@github.com:g-cqd/skills.git && cd skills
-./install.sh --dry-run          # show what it would fetch, export, and link; change nothing
-./install.sh                    # default full setup: link all skills + submodules + Xcode pack
-./install.sh --profile minimal  # minimal high-signal setup (6 core skills from profiles/minimal.txt)
-./install.sh --uninstall        # remove only the links it created
+git clone https://github.com/g-cqd/skills.git && cd skills
+./install.sh --dry-run          # show what would be fetched, exported, and linked; change nothing
+./install.sh --profile minimal  # recommended: 6 high-signal core skills from profiles/minimal.txt
+./install.sh                    # full catalog: all 22 skills + submodules + Xcode pack
+./install.sh --uninstall        # remove only the symlinks created by this script
 ```
 
-`--skip-submodules`, `--skip-xcode`, and `--skip-third-party` leave out the submodule skills, the Xcode pack, or both.
+`--skip-submodules`, `--skip-xcode`, and `--skip-third-party` omit submodule skills, the Xcode pack, or both. Use `--harnesses claude,copilot,codex,vibe,agy,opencode,pi` to target specific harnesses.
 
 Re-run `./install.sh` after `git pull`.
 
@@ -36,144 +31,104 @@ Re-run `./install.sh` after `git pull`.
 
 | Piece | What it is |
 |---|---|
-| `AGENTS.md` | The engineering standard: general rules for any language, then a section for Swift and Apple platforms. Project-specific values are left as a `CONFIGURATION` block to fill in. `CLAUDE.md` is an alias. |
-| `instructions/` | Additions for one harness, appended to `AGENTS.md` for that harness only (`codex.md`: the Codex model preference). |
-| `skills/` | 22 skills (including unified `software-engineering`). The catalog is below. |
-| `profiles/` | Named install subsets (`profiles/minimal.txt`, installed with `./install.sh --profile minimal`) alongside the default full catalog. |
-| `agents/` | 14 subagents, each with a model tier, its own tools, and a turn budget where the job is small. One neutral source renders for six harness formats. |
-| `third_party/` | Git submodule: the REA `reverse-engineer-anything` skill. `third_party/SKILLS` lists the skill directory in each submodule. |
-| `install.sh` | Fetches the submodule skills, exports the Xcode skill pack, and links everything into each detected harness. |
+| `AGENTS.md` | Short, vendor-neutral working agreements loaded across harnesses (`CLAUDE.md` is a symlink to it). Repository-level `AGENTS.md` and task-specific skills take precedence. |
+| `instructions/` | Harness-specific additions appended to `AGENTS.md` only for that harness (`codex.md`: current GA Codex model preference). |
+| `skills/` | 22 Agent Skills (including the unified `software-engineering` skill). Full catalog below. |
+| `profiles/` | Named install subsets (`profiles/minimal.txt` — 6 substantial, non-overlapping core skills via `--profile minimal`). |
+| `agents/` | 4 lean subagents (`scout`, `researcher`, `code-reviewer`, `verifier`) built from neutral sources in `agents/src/` into six harness formats. |
+| `third_party/` | Git submodule (`morluto/rea` for `reverse-engineer-anything`). `third_party/SKILLS` lists sparse-checked-out skill directories. |
+| `install.sh` | Fetches submodule skills, exports the Xcode skill pack (as reference material), runs `agents/build.py`, and links everything into detected harnesses. |
 | `docs/` | `AUTHORING.md` (how to write a skill or an agent). |
 
 ## Skills
 
+**Recommended minimal profile (`./install.sh --profile minimal`):** installs the 6 non-overlapping skills in `profiles/minimal.txt` (`software-engineering`, `apple-docs`, `project-conventions`, `xcode`, `work-docs`, `skill-creator`) to maximize trigger accuracy and keep skill listings within context budgets.
+
+Full catalog (22 skills):
+
 | Group | Skills |
 |---|---|
-| Unified A-to-Z | `software-engineering` (standalone end-to-end engineering standard: framing, design, Swift/Apple, testing, debugging, review, simplification, performance/memory/energy, security hardening, CI/CD, releases) |
-| Plan and deliver | `planner` (plans, task lists, orchestration, second opinions), `engineering-practices` (small changes, delivery), `project-conventions`, `simplification`, `work-docs` |
+| Unified A-to-Z | `software-engineering` (end-to-end engineering standard: framing, design, Swift/Apple, testing, debugging, review, simplification, performance/memory/energy, security hardening, CI/CD, releases) |
+| Plan and deliver | `planner` (vertical slicing, dependency ordering, build concurrency, optional second-opinion brokering), `engineering-practices`, `project-conventions`, `simplification`, `work-docs` |
 | Review and verify | `code-review`, `debugging`, `testing`, `performance-engineering`, `algorithms` |
-| Security and memory | `secure-coding` (reviews, and full audits with a coverage ledger and independent verification), `memory-safety`, `pentest` |
+| Security and memory | `secure-coding` (reviews and structured audits with coverage ledger + validator), `memory-safety`, `pentest` |
 | Swift and Apple platforms | `swift`, `swiftui`, `apple-platforms`, `apple-docs` (MCP + CLI + SDK interfaces), `xcode` |
 | Systems and graphics | `system-architect`, `graphics` |
-| Authoring | `skill-creator` |
+| Authoring | `skill-creator` (cross-harness Agent Skills authoring and `quick_validate.py`) |
 
-**Minimal high-signal profile (`./install.sh --profile minimal`):** installs only the 6 substantial, non-overlapping skills listed in `profiles/minimal.txt` (`software-engineering`, `apple-docs`, `project-conventions`, `xcode`, `work-docs`, `skill-creator`) instead of the full 22-skill set, while leaving the default full install untouched.
-
-Two more sets arrive at install time and are not stored in this repository:
+Two external sets arrive at install time and are not stored in this repository:
 
 | Set | Skills | Source |
 |---|---|---|
 | Reverse engineering | `reverse-engineer-anything`: evidence-first analysis of shipped apps and binaries with REA | [morluto/rea](https://github.com/morluto/rea), git submodule |
-| Xcode skill pack (reference material, not installed as separate skills) | `swiftui-specialist`, `swiftui-whats-new-27`, `building-document-based-swiftui-applications`, `app-intents-specialist`, `app-intents-whats-new-27`, `app-resizability`, `adopt-c-bounds-safety`, `audit-xcode-security-settings`, `device-interaction`, `modernize-tests` | Apple, exported from your Xcode 27.1 or later |
+| Xcode skill pack (reference material, not linked as separate skills) | `swiftui-specialist`, `swiftui-whats-new-27`, `building-document-based-swiftui-applications`, `app-intents-specialist`, `app-intents-whats-new-27`, `app-resizability`, `adopt-c-bounds-safety`, `audit-xcode-security-settings`, `device-interaction`, `modernize-tests` | Apple, exported from Xcode 27.1+ into `~/.agent-harness/xcode-skills/` |
 
-The skills above route to them: `xcode` explains the pack and maps each pack skill to the skill that owns its topic
-(`swiftui`, `apple-platforms`, `memory-safety`, `testing`, `xcode`), which reads it by path when the topic comes up. One
-skill per request: the pack does not compete with its owners. And `secure-coding` names `reverse-engineer-anything` in
-its boundaries. A full security audit needs no extra skill: `secure-coding` has an audit mode with a coverage ledger,
-independent verification, and a validator for its JSON files. See `THIRD-PARTY-NOTICES.md` for licenses.
-
-A skill description opens with its tier: `Language-agnostic:`, `Apple platforms:`, or the language or domain it owns.
-Each skill names the neighbouring skill that owns what it leaves out.
+Owning skills (`swiftui`, `apple-platforms`, `memory-safety`, `testing`, `xcode`) read the exported Xcode pack by path so pack skills never compete with their owners. See `THIRD-PARTY-NOTICES.md` for licenses.
 
 ## Subagents and cost
 
-The roster follows **cheap fan-out, expensive judgment**: mechanical, high-volume work goes to a
-cheap model; the top model is used only where a wrong answer is expensive to detect.
+Sequential coding, testing, debugging, documentation, and commits stay in the **main agent loop** with on-demand skills—avoiding cold-start re-reads and lossy handoffs. Subagents are reserved for the four roles where context isolation, parallel fan-out, or read-only independence clearly pays off:
 
-| Agent | Tier | Job |
-|---|---|---|
-| `scout` | micro | Read-only exploration and mapping — recon before work |
-| `test-runner` | micro | Run a suite, a linter, or a benchmark; report counts and each failure |
-| `patcher` | micro | Apply one small edit already decided, and build it |
-| `committer` | micro | Commit a finished change in the repository's style; never push |
-| `docs-writer` | economy | PR text, tickets, ADRs, release notes |
-| `researcher` | standard | Facts from documentation, specifications, and source, each cited |
-| `implementer` | standard | Turn a specified change into a small, verified diff |
-| `test-engineer` | standard | TDD, regression tests, suite migration |
-| `debugger` | reasoning | Root-cause a crash, a failing test, or a hang |
-| `perf-engineer` | reasoning | Baseline, profile, change, re-measure |
-| `verifier` | reasoning | Reproduce a claim before anyone acts on it |
-| `code-reviewer` | reasoning | Correctness / architecture review, adversarial |
-| `security-auditor` | reasoning | Trust-boundary, memory-safety, iOS attack surface |
-| `orchestrator` | reasoning | Decompose, route to the cheapest capable specialist, synthesize |
+| Agent | Tier | Budget | Job |
+|---|---|---|---|
+| `scout` | micro | 40 turns | Fast parallel read-only codebase reconnaissance without filling main context |
+| `researcher` | standard | 60 turns | Cited primary-source lookups across docs, specs, and release notes |
+| `code-reviewer` | reasoning | — | Independent defect-first read-only review (correctness, security, tests, architecture) |
+| `verifier` | reasoning | 60 turns | Adversarial reproduction and fresh verification of finished claims (never edits repo files) |
 
-**`agents/tiers.json`** maps the five tiers to each harness's ordered `models` fallback list and
-effort. It is the only place where cost and model fallbacks are tuned (Claude Code / Codex shown):
+**`agents/tiers.json`** maps the five tiers to each harness's ordered `models` fallback list and reasoning effort (Claude Code / Copilot / Codex shown):
 
 ```
-micro      sonnet -> haiku (low)            / gpt-6-luna -> gpt-5.6-luna -> gpt-6.1-sol (low) one small mechanical job with a clear stop
-economy    sonnet -> haiku (medium)         / gpt-6-sol -> gpt-6.1-sol -> gpt-5.6-sol (low) mechanical, high-volume, cheap to retry
-standard   sonnet -> opus (high)            / gpt-6-sol -> gpt-6.1-sol -> gpt-5.6-sol (medium) clear-scope reasoning, tests catch mistakes
-reasoning  opus -> sonnet (medium)          / gpt-6-astra -> gpt-6.1-sol -> gpt-6-sol (high) ambiguous, high-risk, expensive to fix
-frontier   fable -> opus (high)             / gpt-6-astra -> gpt-6.1-sol -> gpt-6-sol (xhigh) on demand only: no agent defaults to it
+micro      haiku -> claude-haiku-5-5 -> sonnet (low)         / Claude Haiku 5.5, Gemini 3.8 Flash, GPT-6 Luna, MAI Code 2 Flash (low)   / gpt-6-luna -> gpt-5.6-luna -> gpt-5.3-codex (low)
+economy    sonnet -> claude-sonnet-5-5 -> haiku (low)        / Claude Sonnet 5.5, GPT-6.1 Sol, Gemini 4 Neon, MAI Code 2 (low)          / gpt-6.1-sol -> gpt-6-sol -> gpt-5.3-codex (low)
+standard   sonnet -> claude-sonnet-5-5 -> opus (medium)      / Claude Sonnet 5.5, GPT-6.2 Sol, Gemini 4 Neon, MAI Code 2 (medium)       / gpt-6.2-sol -> gpt-6.1-sol -> gpt-5.3-codex (medium)
+reasoning  opus -> claude-opus-5-5 -> sonnet (high)          / Claude Opus 5.5, GPT-6.2 Astra, Gemini 4 Carbon, Claude Sonnet 5.5 (high) / gpt-6.2-astra -> gpt-6.1-terra -> gpt-6-astra -> gpt-5.3-codex (high)
+frontier   claude-fable-5-2 -> opus (max)                    / Claude Fable 5.2, Claude Opus 5.5, GPT-6.2 Astra (max)                   / gpt-6.2-astra -> gpt-6.1-terra -> gpt-5.3-codex (xhigh)  [on-demand only]
 ```
 
-Re-audit the map every three months: the best-value model in each class changes. To change it,
-edit the ids and run `python3 agents/build.py`. `agents/README.md` lists each agent's tools and
-budget, and each harness's model fallback list.
+Re-audit `agents/tiers.json` quarterly: edit the IDs and run `python3 agents/build.py`. See `agents/README.md` for full tool, permission, and model mappings across all six formats.
 
 ## Cross-harness compatibility
 
-Each harness reads a different format, so one neutral source renders six subagent variants and
-links into every supported harness:
+One neutral agent source (`agents/src/<name>.md`) renders six harness-native formats, and `install.sh` links skills, agents, and `AGENTS.md` into every detected harness:
 
 | Harness | Skills | Agents | Instruction file |
 |---|---|---|---|
 | Claude Code | `~/.claude/skills/` | `~/.claude/agents/<name>.md` | `~/.claude/CLAUDE.md` |
-| Codex | `~/.codex/skills/` | `~/.codex/agents/<name>.toml` | `~/.codex/AGENTS.md` |
+| GitHub Copilot (VS Code / CLI / SDK) | `~/.copilot/skills/` | `~/.copilot/agents/<name>.agent.md` | `~/.copilot/AGENTS.md` |
+| OpenAI Codex | `~/.codex/skills/` | `~/.codex/agents/<name>.toml` | `~/.codex/AGENTS.md` |
 | Mistral Vibe | `~/.vibe/skills/` | `~/.vibe/agents/<name>.toml` | `~/.vibe/AGENTS.md` |
-| Antigravity (`agy`) | `~/.gemini/config/skills/` | `~/.gemini/config/agents/<name>/agent.md` | `~/.gemini/AGENTS.md` |
+| Google Antigravity (`agy`) | `~/.gemini/config/skills/` | `~/.gemini/config/agents/<name>/agent.md` | `~/.gemini/AGENTS.md` |
 | OpenCode | `~/.config/opencode/skills/` | `~/.config/opencode/agents/<name>.md` | `~/.config/opencode/AGENTS.md` |
 | Pi | `~/.pi/agent/skills/` | — | `~/.pi/agent/AGENTS.md` |
-| Copilot | `~/.copilot/skills/` | `~/.copilot/agents/<name>.agent.md` | `~/.copilot/AGENTS.md` |
-| Shared Agent Skills | `~/.agents/skills/` | — | — |
+| Shared Agent Skills / Ask | `~/.agents/skills/` | Reads all 6 formats above natively | `~/.agents/AGENTS.md` |
 
-`agents/build.py` maps the neutral tier and capabilities to each harness's terms: model alias, slug,
-or display name; tool names, aliases, or permission maps; turn limits and hooks where the harness
-has them. Claude Code enforces read-only agents with the tool list and a Bash guard. Copilot and
-OpenCode use tools and permissions. Mistral Vibe uses `safety = "safe"`, `enabled_tools`, and its
-tool ceiling. Antigravity uses tool allowlists. Codex runs each agent in its parent's sandbox, so on
-Codex only the prompt keeps an agent read-only.
+`agents/build.py` emits each harness's native schema: Claude Code (`tools`, `disallowedTools`, `effort`, `skills`, `maxTurns`, read-only Bash hook), Copilot (`model` fallback array, `reasoning-effort`, `tools` aliases or `["*"]`, top-level `skills`, 30,000-char prompt guard), Codex (`model`, `model_reasoning_effort`, `sandbox_mode`, `developer_instructions`), Vibe (`safety`, `enabled_tools`/`disabled_tools`, `instructions`), OpenCode (`mode: subagent`, `steps`, `permission` map), and Antigravity (`subagent: true`, `tools`, `inheritMcp`).
 
 ## How the install works
 
-`install.sh` builds a canonical root (`~/.agent-harness/`; override with `AGENT_HARNESS_ROOT`) that holds the
-standard, the skills, the agents, and `bin/wait` and `bin/chat`. Besides the skills of this repository, it adds two sets:
+`install.sh` builds a canonical root (`~/.agent-harness/`; override with `AGENT_HARNESS_ROOT`) holding `AGENTS.md`, `CLAUDE.md`, `skills/`, `agents/<fmt>/`, and `xcode-skills/`:
 
-1. **Submodule skills.** For each line of `third_party/SKILLS`, it runs `git submodule update --init --depth 1` and
-   checks out only the skill's directory (sparse checkout), so the REA repository costs about 1 MB on disk. The
-   submodules are pinned to a commit. Pin `rea` to the `rea-agents-<version>` tag of the REA server that your MCP
-   configuration runs, so the skill matches the server's tools. To update one: `git -C third_party/<name> fetch --depth 1 origin main`, `git -C third_party/<name> checkout FETCH_HEAD`, then commit the changed pointer.
-2. **Xcode skill pack.** It runs `xcrun mcpbridge run-agent skills export` into `~/.agent-harness/xcode-skills/`
-   (at most 120 s; the previous export stays when a new one fails). The pack is not linked into the skills directory:
-   the owning skills read it by path. Links into the export left by earlier versions are removed. A skill that leaves
-   this repository loses its link on the next install.
-
-A real directory that is in the way of a skill link moves to `~/.agent-harness/backups/`, not into the skills
-directory, where a harness would load it as a second copy.
-
-It then detects each harness whose home directory exists on disk (or the harnesses named by `--harnesses`) and
-symlinks the harness's `skills/`, `agents/`, and instruction file (`CLAUDE.md` or `AGENTS.md`, whichever the harness
-reads). It never creates a harness directory merely because a CLI binary is on `PATH`. When `~/.agents` exists, it
-links both `~/.agents/skills` and `~/.agents/AGENTS.md` to the canonical root.
-
-Running it twice gives the same result. It replaces only its own symlinks and the links named after this repository's
-skills, backs up a real file to `<name>.bak` before replacing it, and leaves other skills in the root unchanged.
+1. **Skills & profile selection.** Links every skill in `skills/` (or only those in `profiles/<name>.txt` when `--profile` is passed, pruning repo-owned links outside the profile).
+2. **Submodule skills.** Sparse-checks out each entry in `third_party/SKILLS` shallow (`--depth 1`).
+3. **Xcode skill pack.** Runs `xcrun mcpbridge run-agent skills export` into `~/.agent-harness/xcode-skills/` (120 s timeout; keeps the previous export on failure) without linking pack skills into `skills/`.
+4. **Harness linking.** Links into every harness whose home directory exists on disk (or those listed in `--harnesses`), plus `~/.agents/` when present. Existing real files are backed up (`<name>.bak` or `~/.agent-harness/backups/`); user-owned skills are untouched; running twice is idempotent.
 
 ## Structure
 
 ```
-AGENTS.md            engineering standard   (CLAUDE.md -> AGENTS.md)
+AGENTS.md            working agreements (CLAUDE.md -> AGENTS.md)
 instructions/        per-harness additions to AGENTS.md (codex.md)
-install.sh           the linker
-skills/<skill>/      skills                 (SKILL.md, references/, evals/, scripts/)
-third_party/         the rea submodule, and SKILLS, the list of skill directories in submodules
+install.sh           idempotent linker with --profile and --harnesses
+profiles/            named skill profiles (minimal.txt)
+skills/<skill>/      Agent Skills (SKILL.md, references/, evals/, scripts/)
+third_party/         submodule skills (morluto/rea) and SKILLS manifest
 agents/
-  src/<name>.md      neutral agent sources: edit these
-  tiers.json         tier -> per-harness model and effort (the cost dial)
-  build.py           renders src/ -> per-harness formats; --check verifies them
-  claude/hooks/      the read-only Bash guard, hand-written
-  claude/  codex/  copilot/  vibe/  opencode/  agy/    generated, one format each
+  src/<name>.md      neutral agent sources (edit these)
+  tiers.json         tier -> per-harness model fallbacks and effort
+  build.py           renders src/ -> 6 harness formats; --check verifies them
+  claude/hooks/      hand-written read-only Bash guard
+  claude/  copilot/  codex/  vibe/  opencode/  agy/    generated outputs
   tests/             tests for build.py and the guard
 tests/               tests for install.sh
 docs/                AUTHORING.md
@@ -181,19 +136,16 @@ docs/                AUTHORING.md
 
 ## Portability
 
-Each skill works in any project without edits: no project identifiers, ticket keys, in-house macros, or team decisions
-presented as universal rules. Where a value is the project's choice, the skill states the *procedure* ("detect the
-project's convention", "use the project's mock mechanism"), not the value. `project-conventions` reads the value from
-the current repository, and a project records it in the `CONFIGURATION` block of `AGENTS.md`.
+Every skill in this repository is project-agnostic: no project identifiers, ticket keys, in-house macros, or private names. Where a convention belongs to a repository, `project-conventions` detects it from the repo itself and repository-level `AGENTS.md` / `CLAUDE.md` takes precedence.
 
 ## Tests
 
-Run these from the repository root. CI runs the same commands (`.github/workflows/ci.yml`).
+Run from the repository root (CI runs the same commands in `.github/workflows/ci.yml`):
 
 ```bash
-python3 agents/build.py --check                  # generated agent files are current
-python3 -m unittest discover -s tests            # install.sh against a temporary home
-python3 -m unittest discover -s agents/tests     # build.py and the read-only Bash guard
+python3 agents/build.py --check
+python3 -m unittest discover -s tests
+python3 -m unittest discover -s agents/tests
 python3 -m unittest discover -s skills/simplification/scripts/tests
 python3 -m unittest discover -s skills/secure-coding/scripts/tests
 for skill in skills/*; do python3 skills/skill-creator/scripts/quick_validate.py "$skill" || exit 1; done
@@ -201,9 +153,8 @@ for skill in skills/*; do python3 skills/skill-creator/scripts/quick_validate.py
 
 ## Contributing
 
-Read `CONTRIBUTING.md` first, then `docs/AUTHORING.md`. To add a skill, create `skills/<name>/SKILL.md`; to add an
-agent, create `agents/src/<name>.md` and run `python3 agents/build.py`.
+Read `CONTRIBUTING.md` first, then `docs/AUTHORING.md`. To add a skill, create `skills/<name>/SKILL.md`; to add or edit an agent, edit `agents/src/<name>.md` and run `python3 agents/build.py`.
 
 ## License
 
-MIT, see `LICENSE`. Some content is derived from other works under their own terms: see `THIRD-PARTY-NOTICES.md`. To report a security problem, read `SECURITY.md`.
+MIT — see `LICENSE` and `THIRD-PARTY-NOTICES.md`. To report a security issue, see `SECURITY.md`.

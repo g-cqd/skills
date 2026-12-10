@@ -17,9 +17,9 @@ Every agent also gets the `skills` capability on harnesses that expose it, and C
 
 ## Read-only, per harness
 
-Five agents do not change project files: `scout`, `researcher`, `code-reviewer`,
-`security-auditor`, and `verifier`, which writes scratch files only under `/tmp`. `docs-writer`
-edits documents, but its shell is read-only. Enforcement differs per harness:
+All four subagents leave project files untouched: `scout`, `researcher`, and `code-reviewer` are
+strictly read-only, while `verifier` runs builds and tests and writes scratch files only under
+`/tmp`. Enforcement differs per harness:
 
 - **Claude Code** enforces it. The tool list leaves out Edit and Write for an agent that does not
   edit. Each agent with a read-only shell runs `claude/hooks/readonly-bash.py` before each
@@ -49,11 +49,11 @@ the only place cost is tuned:
 
 | Tier | Claude Code (`models`) | Codex (`models`) | Copilot (`model: [...]`) | Vibe / OpenCode / AGY | For |
 |---|---|---|---|---|---|
-| micro | `sonnet` → `claude-sonnet-5-5` → `claude-sonnet-5` → `claude-sonnet-4-6` → `haiku` → `claude-haiku-4-5` (low) | `gpt-6-luna` → `gpt-5.6-luna` → `gpt-6.1-sol` → `gpt-6-sol` → `gpt-5.5` (low) | `Claude Sonnet 5` → `GPT-6 Luna` → `Claude Sonnet 4.6` → `Claude Haiku 4.5` → `GPT-5.4-mini` (low) | `devstral-small-latest` / `anthropic/claude-sonnet-5` / `flash_lite` (low) | one small mechanical job with a clear stop |
-| economy | `sonnet` → `claude-sonnet-5-5` → `claude-sonnet-5` → `claude-sonnet-4-6` → `haiku` (medium) | `gpt-6-sol` → `gpt-6.1-sol` → `gpt-5.6-sol` → `gpt-6-luna` → `gpt-5.5` (low) | `Claude Sonnet 5` → `GPT-6.1 Sol` → `GPT-6 Sol` → `Claude Sonnet 4.6` → `Claude Haiku 4.5` (medium) | `devstral-small-latest` / `anthropic/claude-sonnet-5` / `flash` (medium) | mechanical, high-volume, cheap to retry |
-| standard | `sonnet` → `claude-sonnet-5-5` → `claude-sonnet-5` → `opus` → `claude-opus-5-5` → `claude-sonnet-4-6` (high) | `gpt-6-sol` → `gpt-6.1-sol` → `gpt-5.6-sol` → `gpt-5.5` (medium) | `Claude Sonnet 5` → `GPT-6.1 Sol` → `GPT-6 Sol` → `Claude Sonnet 4.6` → `GPT-5.5` (high) | `devstral-medium-latest` / `anthropic/claude-sonnet-5` / `inherit` (high) | clear-scope reasoning; tests catch mistakes |
-| reasoning | `opus` → `claude-opus-5-5` → `claude-opus-4-8` → `claude-opus-4-7` → `claude-opus-4-6` → `sonnet` (medium) | `gpt-6-astra` → `gpt-6.1-sol` → `gpt-6-sol` → `gpt-5.6-sol` → `gpt-5.5` (high) | `Claude Opus 5.5` → `GPT-6 Astra` → `Claude Opus 4.7` → `Claude Opus 4.6` → `Claude Sonnet 5` → `GPT-5.5` (medium) | `devstral-latest` / `anthropic/claude-opus-5-5` / `pro` (high) | ambiguous, high-risk, expensive to fix |
-| frontier | `fable` → `claude-fable-5-1` → `opus` → `claude-opus-5-5` → `claude-opus-4-8` → `claude-opus-4-7` (high) | `gpt-6-astra` → `gpt-6.1-sol` → `gpt-6-sol` → `gpt-5.5` (xhigh) | `Claude Fable 5.1` → `Claude Opus 5.5` → `GPT-6 Astra` → `Claude Opus 4.7` → `Claude Opus 4.6` (high) | `devstral-latest` / `anthropic/claude-fable-5-1` / `pro` (xhigh) | on demand only: no agent defaults to it |
+| micro | `haiku` → `claude-haiku-5-5` → `sonnet` (low) | `gpt-6-luna` → `gpt-5.6-luna` → `gpt-5.3-codex` (low) | `Claude Haiku 5.5` → `Gemini 3.8 Flash` → `GPT-6 Luna` → `MAI Code 2 Flash` (low) | `devstral-2` / `claude-haiku-5-5` / `gemini-3.8-flash` (low) | fast parallel read-only search (`scout`) |
+| economy | `sonnet` → `claude-sonnet-5-5` → `haiku` (low) | `gpt-6.1-sol` → `gpt-6-sol` → `gpt-5.3-codex` (low) | `Claude Sonnet 5.5` → `GPT-6.1 Sol` → `Gemini 4 Neon` → `MAI Code 2` (low) | `devstral-2` / `claude-sonnet-5-5` / `gemini-4-neon` (low) | lightweight verification and focused checks |
+| standard | `sonnet` → `claude-sonnet-5-5` → `opus` (medium) | `gpt-6.2-sol` → `gpt-6.1-sol` → `gpt-5.3-codex` (medium) | `Claude Sonnet 5.5` → `GPT-6.2 Sol` → `Gemini 4 Neon` → `MAI Code 2` (medium) | `devstral-2` / `claude-sonnet-5-5` / `gemini-4-neon` (medium) | primary-source research and synthesis (`researcher`) |
+| reasoning | `opus` → `claude-opus-5-5` → `sonnet` (high) | `gpt-6.2-astra` → `gpt-6.1-terra` → `gpt-6-astra` → `gpt-5.3-codex` (high) | `Claude Opus 5.5` → `GPT-6.2 Astra` → `Gemini 4 Carbon` → `Claude Sonnet 5.5` (high) | `devstral-2` / `claude-opus-5-5` / `gemini-4-carbon` (high) | deep independent review and verification (`code-reviewer`, `verifier`) |
+| frontier | `claude-fable-5-2` → `opus` (max) | `gpt-6.2-astra` → `gpt-6.1-terra` → `gpt-5.3-codex` (xhigh) | `Claude Fable 5.2` → `Claude Opus 5.5` → `GPT-6.2 Astra` (max) | `devstral-2` / `claude-fable-5-2` / `gemini-4-carbon` (high) | on demand only: no agent defaults to it |
 
 An agent's own `effort` replaces its tier's effort on every harness. **Re-audit this map every
 three months:** the best-value model in each class changes, and a stale map costs more for the same
@@ -61,11 +61,10 @@ work. To change it, edit `tiers.json` and re-run `build.py`; no agent source cha
 
 Model names follow each harness's schema:
 - **Copilot** natively accepts an ordered YAML array (`model: ["Model 1", "Model 2", ...]`) and uses
-  the first available model. The names are display names (`Claude Opus 5.5`); the Copilot CLI
-  accepts them from version 1.0.24. Claude Opus 5.5 and Claude Fable 5.1 need Copilot Pro+ or
-  higher, and in an organization the Fable 5.1 policy is off until an admin enables it.
-- **Claude Code** (`model: <primary>` + `# fallback_models: ...`) takes an alias (`sonnet`, `opus`,
-  `fable`, `haiku`) or a full id (`claude-opus-5-5`, `claude-fable-5-1`).
+  the first available model. The names are display names (`Claude Opus 5.5`, `GPT-6.2 Astra`,
+  `Gemini 4 Carbon`). Claude Fable 5.2 requires explicit organization/enterprise enablement.
+- **Claude Code** (`model: <primary>` + `# fallback_models: ...`) takes an alias (`haiku`, `sonnet`,
+  `opus`) or a full id (`claude-opus-5-5`, `claude-fable-5-2`).
 - **Codex** (`model = "<primary>"` + `# fallback_models = [...]`) takes a slug; `codex debug models`
   lists the ones the installed client knows.
 - **Mistral Vibe (`vibe`)**, **Google Antigravity (`agy`)**, and **OpenCode** subagents inherit the
@@ -80,11 +79,11 @@ six variants:
 | | Claude Code | Codex | Mistral Vibe | Antigravity (`agy`) | OpenCode | Copilot |
 |---|---|---|---|---|---|---|
 | Location | `~/.claude/agents/<name>.md` | `~/.codex/agents/<name>.toml` | `~/.vibe/agents/<name>.toml` | `~/.gemini/config/agents/<name>/agent.md` | `~/.config/opencode/agents/<name>.md` | `~/.copilot/agents/<name>.agent.md` |
-| Model and effort | `model`, `effort` | `model`, `model_reasoning_effort` | session model | `inherit` (or caller tier) | session model | `model`, `reasoningEffort` |
-| Tools | `tools` allowlist, or `disallowedTools` | the parent's | `enabled_tools` or `disabled_tools` | `tools` allowlist | `permission` map (`allow`/`deny`) | `tools` aliases |
+| Model and effort | `model`, `effort` | `model`, `model_reasoning_effort` | session model | `inherit` (or caller tier) | session model | `model`, `reasoning-effort` |
+| Tools | `tools` allowlist, or `disallowedTools` | the parent's | `enabled_tools` or `disabled_tools` | `tools` allowlist | `permission` map (`allow`/`deny`) | `tools` aliases (or `["*"]`) |
 | Delegation | `Agent(name, …)` in `tools` | `spawn_agent`, session-wide | `task` tool | `invoke_subagent` | `task` permission | `agent` alias |
-| Limits | `maxTurns`, hooks | none per agent | `safety` (`safe`/`neutral`) | none per agent | `steps` | none per agent |
-| Skills | `skills` loaded at start, and the Skill tool | discovered automatically | `skill` tool | discovered automatically | `skill` permission | the `skill` tool |
+| Limits | `maxTurns`, hooks | none per agent | `safety` (`safe`/`neutral`) | none per agent | `steps` | 30,000-char prompt cap |
+| Skills | `skills` loaded at start, and the Skill tool | discovered automatically | `skill` tool | discovered automatically | `skill` permission | top-level `skills: [...]` |
 
 The capability map in `build.py`:
 
@@ -99,13 +98,12 @@ The capability map in `build.py`:
 | `web` | WebFetch, WebSearch | `web` | `web_fetch`, `web_search` | `webfetch`, `websearch` | `read_url_content`, `search_web` |
 | `todo` | TodoWrite | `todo` | `todo` | `todowrite` | — |
 | `agents` | `Agent(<spawns>)` | `agent` | `task` | `task` | `invoke_subagent`, `manage_subagents`, `define_subagent` |
-| `skills` | Skill | `skill` | `skill` | `skill` | — |
+| `skills` | Skill | top-level `skills` | `skill` | `skill` | — |
 | `apple-docs` | `mcp__apple-docs` | `apple-docs/*` | `mcp_apple_docs_*` | `apple-docs_*` | `call_mcp_tool`, `list_resources`, `read_resource` |
 
-`tools: all` with `deny:` gives every tool the session has except the denied ones. The
-orchestrator uses it to keep messaging and MCP tools without Edit and Write. On macOS, Claude Code
-leaves Grep and Glob out of a session that has Bash, so an agent with a shell searches with `grep`
-and `find`, which the guard allows.
+`tools: all` with `deny:` gives every tool the session has except the denied ones (`tools: ["*"]`
+on Copilot when `deny` is omitted). On macOS, Claude Code leaves Grep and Glob out of a session
+that has Bash, so an agent with a shell searches with `grep` and `find`, which the guard allows.
 
 The turn budget is Claude's `maxTurns`, OpenCode's `steps`, and a Budget section in the prompt on
 every harness.
