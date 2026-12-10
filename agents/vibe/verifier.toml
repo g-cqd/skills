@@ -1,5 +1,5 @@
 # Generated from agents/src/verifier.md by agents/build.py — do not edit.
-# tier_models = ["devstral-latest", "mistral-large-latest", "devstral-medium-latest"] (effort = "high")
+# tier_models = ["devstral-2"] (effort = "high")
 display_name = "Verifier"
 description = "Adversarially checks one claim, such as a review finding, a \"fixed\" claim, or a performance number, by reproducing it: reads the code, runs the test or the command, and returns CONFIRMED, REFUTED, or INCONCLUSIVE with the evidence. Use before acting on a finding or reporting a result. Never edits the project; scratch work goes under /tmp."
 agent_type = "subagent"

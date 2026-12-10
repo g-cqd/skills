@@ -135,15 +135,21 @@ The validator checks the YAML frontmatter format, the required fields, and the n
 
 ## Writing style
 
-Write the body in plain language. The repository's `docs/AUTHORING.md` ("Plain-language rules") has the full list when it is available.
+Write the body in clear, direct prose.
 
-- One instruction per sentence, about 20 words, in the imperative and the active voice. One word per concept.
-- No metaphors, idioms, filler or hedges. Write "must", "must not" or "may", not "should".
-- Scope each "always", "never" and "all" to a condition. Give each loop or search a stop, and each rule a fallback for when it cannot be followed: use an existing repository rule, or "stop and report".
-- Give each prohibition the allowed action.
-- Replace words such as "large" and "soon" with a number or a test. If none is known, state the criterion in words.
-- Read each rule literally and apply it everywhere it can apply. If the result defeats the purpose, add the missing condition.
-- Cut what the model already knows.
+- Keep instructions concise and concrete; explain the *why* behind non-obvious rules so frontier models can apply judgment rather than following brittle word-count clamps.
+- Avoid filler, vague hedges, and ALL-CAPS emphasis (`MUST`, `NEVER`, `CRITICAL`, `PROACTIVELY`) — modern models follow plain imperative guidance reliably and over-trigger on aggressive emphasis.
+- Scope universal claims ("always", "never", "all") to the condition where they actually hold, and pair prohibitions with the preferred alternative.
+- Replace vague qualifiers ("large", "fast", "soon") with a concrete threshold or check when known.
+- Cut generic advice the model already knows; put domain depth, templates, and long references in `references/` and link them with relative paths for progressive disclosure.
+
+## Cross-harness portability
+
+Keep `SKILL.md` compatible with the Agent Skills standard across VS Code Copilot, Copilot CLI/SDK, Claude Code, Codex, Vibe, Antigravity, OpenCode, and Ask:
+
+- **Required frontmatter:** `name` (lowercase ASCII letters, digits, single hyphens; ≤ 64 chars; must match the folder name) and `description` (what the skill does **and when to use it**; ≤ 1,024 chars).
+- **Optional portable fields:** `when_to_use` (trigger hints), `argument-hint`, `user-invocable` (`false` hides from `/` menu while allowing model loading), `disable-model-invocation` (`true` limits to manual `/` invocation), and `context: fork` (isolated subagent execution on harnesses that support it).
+- Use relative Markdown links (`[guide](references/guide.md)`) with `/` separators; avoid harness-specific `#file:` or `#tool:` syntax in shared skills.
 
 ## Testing and Evaluating
 

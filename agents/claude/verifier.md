@@ -6,8 +6,8 @@ description: >
   CONFIRMED, REFUTED, or INCONCLUSIVE with the evidence. Use before acting on a finding or
   reporting a result. Never edits the project; scratch work goes under /tmp.
 model: opus
-# fallback_models: claude-opus-5-5, claude-opus-4-8, claude-opus-4-7, claude-opus-4-6, sonnet
-effort: medium
+# fallback_models: claude-opus-5-5, sonnet
+effort: high
 tools: Read, Grep, Glob, LSP, Bash, Skill
 maxTurns: 60
 color: yellow

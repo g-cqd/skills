@@ -82,9 +82,9 @@ Repeated local rebuilds and full-suite runs waste minutes and starve the machine
 ## 6. Git History, Branches, PRs & Worktrees
 
 - **Solo / unreviewed repositories:** commit directly to `main` (must not open PRs when working alone). Before pushing, rework unpushed commits so each commit is atomic and later commits do not patch mistakes introduced earlier in the same unpushed series.
-- **Team / reviewed repositories:** make small atomic commits; split large features into stacked branches/PRs (~15 minutes to review each). Rewrite unpushed or unreviewed stacks cleanly instead of piling `fixup` commits.
+- **Team / reviewed repositories:** make small atomic commits; split large features into stacked branches/PRs (~15 minutes to review each). Rewrite unpushed or unreviewed stacks cleanly instead of piling `fixup` commits. In strangler-fig stacks, point newly written or already-touched call sites directly at the replacement boundary (keep forwarding on the deprecated type only for untouched callers, and delete dead forwarding methods immediately).
 - **Post-review force-push rule:** once human review comments exist on a PR, push incremental review-fix commits so reviewers can inspect the delta — **unless** the user explicitly asks to amend/rebase and force-push.
-- **Double-challenge PR reviews and bug reports:** before accepting or pushing back on a review comment or bug claim, verify both the reviewer's claim and your own hypothesis against the code, specs/RFCs, and tests; reply concisely with `file:line` citations.
+- **Double-challenge PR reviews and bug reports:** before accepting or pushing back on a review comment or bug claim, verify both the reviewer's claim (including whether a suggested mechanism subtly breaks lifetimes, concurrency, or invariants) and your own hypothesis against the code, specs/RFCs, and tests; never defer a finding to a later stacked branch without verifying in that branch's diff that it actually resolves it; reply concisely with `file:line` citations.
 - **Worktrees only on contention:** work directly in the primary repository checkout by default. Create a `git worktree` **only** when another session or uncommitted WIP actively shares that checkout, and remove temporary worktrees immediately after merge.
 
 ---

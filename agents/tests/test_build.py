@@ -168,7 +168,7 @@ class RenderTests(unittest.TestCase):
                 copilot = frontmatter(build.render_copilot(agent, "Body.\n"))
                 copilot_models = "[" + ", ".join(f'"{m}"' for m in expected["copilot"]["models"]) + "]"
                 self.assertIn(f"model: {copilot_models}", copilot)
-                self.assertIn(f"reasoningEffort: {expected['copilot']['effort']}", copilot)
+                self.assertIn(f"reasoning-effort: {expected['copilot']['effort']}", copilot)
                 codex_raw = build.render_codex(agent, "Body.\n")
                 codex = tomllib.loads(codex_raw)
                 self.assertEqual(codex["model"], expected["codex"]["models"][0])
@@ -178,15 +178,34 @@ class RenderTests(unittest.TestCase):
     def test_an_agents_effort_replaces_its_tiers_everywhere(self):
         agent = meta(tier="micro", effort="max")
         self.assertIn("effort: max", frontmatter(build.render_claude(agent, "Body.\n")))
-        self.assertIn("reasoningEffort: max", frontmatter(build.render_copilot(agent, "Body.\n")))
+        self.assertIn("reasoning-effort: max", frontmatter(build.render_copilot(agent, "Body.\n")))
         self.assertEqual(tomllib.loads(build.render_codex(agent, "Body.\n"))["model_reasoning_effort"], "max")
 
-    def test_claude_extras_render_when_set(self):
-        agent = meta(skills=["testing", "debugging"], color="pink", background="true")
+    def test_claude_and_copilot_extras_render_when_set(self):
+        agent = meta(
+            tools=["read", "skills"],
+            skills=["testing", "debugging"],
+            color="pink",
+            background="true",
+            user_invocable="false",
+            disable_model_invocation="true",
+        )
         claude = build.render_claude(agent, "Body.\n")
         self.assertIn("skills:\n  - testing\n  - debugging", claude)
         self.assertIn("color: pink", claude)
         self.assertIn("background: true", claude)
+        self.assertIn("disable-model-invocation: true", claude)
+        copilot = frontmatter(build.render_copilot(agent, "Body.\n"))
+        self.assertIn('tools: ["read"]', copilot)
+        self.assertIn('skills: ["testing", "debugging"]', copilot)
+        self.assertIn("user-invocable: false", copilot)
+        self.assertIn("disable-model-invocation: true", copilot)
+
+    def test_copilot_all_without_deny_renders_wildcard_and_rejects_oversized_prompt(self):
+        copilot = frontmatter(build.render_copilot(meta(tools=["all"]), "Body.\n"))
+        self.assertIn('tools: ["*"]', copilot)
+        with self.assertRaises(ValueError):
+            build.render_copilot(meta(), "x" * 30_001)
 
     def test_a_prompt_keeps_backslashes_and_quotes_in_codex_and_vibe(self):
         body = "Run `find . -exec true {} \\;` and say \"\"\"done\"\"\" or '''done'''.\n"

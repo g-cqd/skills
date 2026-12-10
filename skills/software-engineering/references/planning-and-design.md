@@ -63,14 +63,14 @@ A lower item must never push a higher item below its stated target. If a design 
 
 ### Technical & API design rules
 - **Type-driven invariants:** encode valid states in sum types/enums; validate external input once at the boundary and parse it into narrow domain types ("parse, don't validate").
-- **Seams & testability:** keep pure domain/model/rendering-logic modules free of UI and OS process frameworks. Inject clock, RNG, storage, network, and subprocess execution via narrow protocols or closures.
+- **Seams, lifetime & testability:** keep pure domain/model/rendering-logic modules free of UI and OS process frameworks. Inject clock, RNG, storage, network, subprocess execution, and shared/ambient state via narrow protocols or closures with production defaults; never regress seam count during a refactor by trading an injected dependency for an inline singleton or global access. Match injection form to value lifetime: pass immutable values to short-lived or state-rebuilt consumers (pure functions, declarative views); pass a live reader closure/stream (`() -> T`) when a long-lived consumer outlives updates to that state (avoiding `@autoclosure` on escaping multi-read providers, which hides repeated evaluation behind value syntax). Never bounce locally fetched or computed values through a global only to read them back downstream.
 - **API clarity at the call site:**
   - Name by role, not type; omit redundant type words.
   - One verb, one meaning across the codebase (`load` fetches, `refresh` updates source of truth, `resolve` selects from candidates, `remove` deletes).
   - Property for O(1) side-effect-free reads; interrogative booleans (`is`, `has`, `can`) that claim only what the type actually owns.
   - Reject boolean parameters that switch between two distinct behaviors — use an enum or two named methods.
   - Prefer concrete types or static generics (`some P`) over type erasure (`AnyFoo`, `any P`).
-- **Transactional state & durability:** multi-step mutations succeed completely or leave zero partial state. Write files to a sibling temporary path with `O_CREAT | O_EXCL | O_NOFOLLOW` and explicit mode (`0600`/`0644`), `fsync` when durability matters, then atomically `rename`.
+- **Transactional state, lifecycle symmetry & schema retirement:** multi-step mutations succeed completely or leave zero partial state (resetting all derived fields together on error). Write files to a sibling temporary path with `O_CREAT | O_EXCL | O_NOFOLLOW` and explicit mode (`0600`/`0644`), `fsync` when durability matters, then atomically `rename`. Audit every exit, invalidation, account-switch, and rollback path so persisted and in-memory state clear symmetrically, verify cold-start defaults before first load, and decide retired persisted keys explicitly (delete dead constants immediately when orphans are benign, or run a durable one-shot startup cleanup when sensitive or large—never leave partial cleanup inside a deprecated wrapper).
 - **Observability & recovery:** monitor golden signals (latency p50/p95/p99, traffic, errors, saturation). Every alert must name user impact and link a runbook executable by someone other than its author. Define numeric RTO/RPO and rehearse restores on a clean machine.
 
 ### User interface & interaction design

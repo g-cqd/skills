@@ -6,7 +6,7 @@ description: >
   that changes over time, such as model names, tool flags, or platform availability. Read-only;
   never edits.
 mode: subagent
-# tier_models: [anthropic/claude-sonnet-5, openai/gpt-6.1-sol, openai/gpt-6-sol, anthropic/claude-opus-5-5] (effort: high)
+# tier_models: [claude-sonnet-5-5, gpt-6.2-sol, gemini-4-neon] (effort: medium)
 steps: 60
 permission:
   "*": deny

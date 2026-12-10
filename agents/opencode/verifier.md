@@ -5,7 +5,7 @@ description: >
   CONFIRMED, REFUTED, or INCONCLUSIVE with the evidence. Use before acting on a finding or
   reporting a result. Never edits the project; scratch work goes under /tmp.
 mode: subagent
-# tier_models: [anthropic/claude-opus-5-5, openai/gpt-6-astra, anthropic/claude-opus-4-7, anthropic/claude-sonnet-5] (effort: high)
+# tier_models: [claude-opus-5-5, gpt-6.2-astra, gemini-4-carbon] (effort: high)
 steps: 60
 permission:
   "*": deny

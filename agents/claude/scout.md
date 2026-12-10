@@ -2,11 +2,11 @@
 name: scout
 description: >
   Read-only codebase exploration: locate files, map structure, trace where a symbol is defined
-  and used, extract facts, and answer "where / whether / how many" questions. Use PROACTIVELY
-  to gather context before any change, and for high-volume fan-out searches. Reports findings;
-  never edits.
-model: sonnet
-# fallback_models: claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6, haiku, claude-haiku-4-5
+  and used, extract facts, and answer "where / whether / how many" questions. Use for wide
+  parallel searches or when mapping unfamiliar areas without filling the main context. Reports
+  findings; never edits.
+model: haiku
+# fallback_models: claude-haiku-5-5, sonnet
 effort: low
 tools: Read, Grep, Glob, LSP, Bash, Skill
 maxTurns: 40

@@ -7,7 +7,7 @@ description: >
   that changes over time, such as model names, tool flags, or platform availability. Read-only;
   never edits.
 subagent: true
-# tier_models: [inherit, flash, pro] (effort: high)
+# tier_models: [gemini-4-neon, gemini-4-carbon] (effort: medium)
 tools:
   - send_message
   - view_file

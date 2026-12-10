@@ -53,7 +53,7 @@ Use **Swift Testing** (`import Testing`) for all new non-XCUI tests (keep `XCTes
 - **Forbidden in tests:**
   - Zero `Task.sleep`, `Thread.sleep`, `usleep`, `Task.yield`, or wall-clock `Date()` assertions. Inject a controllable clock/runtime and wait on explicit async continuations or `confirmation`.
   - Zero unseeded `Int.random` / `SystemRandomNumberGenerator` — use a deterministic `SeededRNG` and log the seed on failure.
-  - Zero shared mutable global state or writes to real user `$HOME` / `~/.config` / Keychain — isolate every test in an ephemeral temporary directory cleaned in `defer`.
+  - Zero shared mutable global state or writes to real user `$HOME` / `~/.config` / Keychain — isolate every test in an ephemeral temporary directory cleaned in `defer`. Remember that suite-level serialization (`@Suite(.serialized)`) only serializes tests *inside that single suite*, never against sibling suites or co-hosted runners (`XCTest` alongside `Swift Testing`): cut global writes in unrelated tests via injected no-op seams, and if legacy tests must touch process-wide state, place *every* reader and writer under one shared serialized suite named after that state rather than extending an unrelated feature suite across files.
 
 ---
 

@@ -6,7 +6,7 @@ description: >
   CONFIRMED, REFUTED, or INCONCLUSIVE with the evidence. Use before acting on a finding or
   reporting a result. Never edits the project; scratch work goes under /tmp.
 subagent: true
-# tier_models: [pro, inherit] (effort: high)
+# tier_models: [gemini-4-carbon, claude-opus-5-5, gemini-4-neon] (effort: high)
 tools:
   - send_message
   - view_file

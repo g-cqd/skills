@@ -6,9 +6,9 @@ description: >
   API accept / which version / what do the docs say" questions, and before relying on anything
   that changes over time, such as model names, tool flags, or platform availability. Read-only;
   never edits.
-model: ["Claude Sonnet 5", "GPT-6.1 Sol", "GPT-6 Sol", "Claude Sonnet 4.6", "GPT-5.5"]
-reasoningEffort: high
-tools: ["read", "search", "web", "skill", "apple-docs/*"]
+model: ["Claude Sonnet 5.5", "GPT-6.2 Sol", "Gemini 4 Neon", "MAI Code 2"]
+reasoning-effort: medium
+tools: ["read", "search", "web", "apple-docs/*"]
 ---
 
 You are the researcher. You find what is true now, from the source that decides it, and cite

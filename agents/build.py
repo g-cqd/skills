@@ -5,7 +5,7 @@ One source of truth, src/<name>.md (frontmatter and a prompt body), becomes six 
 a different format and tunes a different set of fields:
 
   claude/<name>.md          Markdown + YAML: model, effort, tools, maxTurns, skills, color, background, hooks
-  copilot/<name>.agent.md   Markdown + YAML: model (a display name), reasoningEffort, tools (aliases)
+  copilot/<name>.agent.md   Markdown + YAML: model (display names), reasoning-effort, tools (aliases), skills
   codex/<name>.toml         TOML: model, model_reasoning_effort, sandbox_mode, developer_instructions
   vibe/<name>.toml          TOML: display_name, description, agent_type, safety, enabled_tools/disabled_tools, instructions
   opencode/<name>.md        Markdown + YAML: description, mode, steps, permission map
@@ -56,7 +56,8 @@ CAPABILITIES = {
     "todo": (["TodoWrite"], ["todo"]),
     # Claude's Agent tool is rendered from `spawns`, as Agent(name, ...).
     "agents": ([], ["agent"]),
-    "skills": (["Skill"], ["skill"]),
+    # Copilot preloads skills via top-level `skills: [...]`, not a `skill` tool alias.
+    "skills": (["Skill"], []),
     "apple-docs": (["mcp__apple-docs"], ["apple-docs/*"]),
 }
 
@@ -198,6 +199,9 @@ def validate(meta, source, names):
         raise ValueError(f"{source}: max_turns must be a positive integer")
     if meta.get("background", "false") not in ("true", "false"):
         raise ValueError(f"{source}: background must be true or false")
+    for flag in ("user_invocable", "disable_model_invocation"):
+        if flag in meta and meta[flag] not in ("true", "false"):
+            raise ValueError(f"{source}: {flag} must be true or false")
 
 
 def capabilities(meta):
@@ -337,6 +341,8 @@ def render_claude(meta, body):
         fm.append(f"color: {meta['color']}")
     if meta.get("background") == "true":
         fm.append("background: true")
+    if meta.get("disable_model_invocation") == "true":
+        fm.append("disable-model-invocation: true")
     if "shell-readonly" in capabilities(meta):
         fm.append(READONLY_HOOK)
     return "---\n" + "\n".join(fm) + "\n---\n\n" + prompt(meta, body)
@@ -348,9 +354,21 @@ def render_copilot(meta, body):
         yaml_str(models[0]) if len(models) == 1 else "[" + ", ".join(yaml_str(m) for m in models) + "]"
     )
     fm = [f"name: {meta['name']}", yaml_desc(meta["description"]), f"model: {model_val}"]
-    fm.append(f"reasoningEffort: {effort}")
-    fm.append("tools: [" + ", ".join(yaml_str(tool) for tool in copilot_tools(meta)) + "]")
-    return "---\n" + "\n".join(fm) + "\n---\n\n" + prompt(meta, body)
+    fm.append(f"reasoning-effort: {effort}")
+    if meta["tools"] == ["all"] and not meta.get("deny"):
+        fm.append('tools: ["*"]')
+    else:
+        fm.append("tools: [" + ", ".join(yaml_str(tool) for tool in copilot_tools(meta)) + "]")
+    if meta.get("skills"):
+        fm.append("skills: [" + ", ".join(yaml_str(skill) for skill in meta["skills"]) + "]")
+    if "user_invocable" in meta:
+        fm.append(f"user-invocable: {meta['user_invocable']}")
+    if "disable_model_invocation" in meta:
+        fm.append(f"disable-model-invocation: {meta['disable_model_invocation']}")
+    rendered_body = prompt(meta, body)
+    if len(rendered_body) > 30_000:
+        raise ValueError(f"{meta['name']}: Copilot prompt body exceeds 30,000 characters ({len(rendered_body)})")
+    return "---\n" + "\n".join(fm) + "\n---\n\n" + rendered_body
 
 
 def render_codex(meta, body):

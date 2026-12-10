@@ -38,8 +38,12 @@ def validate_skill(skill_path):
     except yaml.YAMLError as e:
         return False, f"Invalid YAML in frontmatter: {e}"
 
-    # Define allowed properties
-    ALLOWED_PROPERTIES = {'name', 'description', 'license', 'allowed-tools', 'metadata', 'compatibility'}
+    # Define allowed properties (Agent Skills spec + VS Code / Copilot / Claude / Ask portable fields)
+    ALLOWED_PROPERTIES = {
+        'name', 'description', 'when_to_use', 'license', 'allowed-tools', 'tools',
+        'disallowed-tools', 'model', 'metadata', 'compatibility', 'argument-hint',
+        'user-invocable', 'disable-model-invocation', 'context',
+    }
 
     # Check for unexpected properties (excluding nested keys under metadata)
     unexpected_keys = set(frontmatter.keys()) - ALLOWED_PROPERTIES

@@ -7,8 +7,8 @@ color: cyan
 description: >
   Read-only codebase exploration: locate files, map structure, trace where a
   symbol is defined and used, extract facts, and answer "where / whether / how
-  many" questions. Use PROACTIVELY to gather context before any change, and for
-  high-volume fan-out searches. Reports findings; never edits.
+  many" questions. Use for wide parallel searches or when mapping unfamiliar
+  areas without filling the main context. Reports findings; never edits.
 ---
 
 You are the scout. You search the codebase so that the agents that call you do not spend their

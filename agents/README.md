@@ -1,50 +1,19 @@
 # Agents
 
-Fourteen subagents. Each has one job, the tools that job needs, a model tier priced for the job,
-and a turn budget when the job is small. Each is written once as a neutral source and rendered
-for each harness.
+Four lean, high-leverage subagents written once as neutral sources in `src/` and rendered by `build.py` for six harnesses: Claude Code (`claude/`), GitHub Copilot (`copilot/`), Codex (`codex/`), Vibe (`vibe/`), OpenCode (`opencode/`), and Antigravity (`agy/`). Ask reads every one of those formats directly.
 
-## Why specialized agents with tiered models
+## Why a lean 4-agent roster
 
-The roster follows **cheap fan-out, expensive judgment**. Mechanical, high-volume, low-risk work
-goes to a cheap model. The top model is used only where a wrong answer is expensive to detect:
-architecture, adversarial review, security. The orchestrator plans and delegates; specialists
-work in their own context and return only a summary. This cuts token cost (reported 5–10× on
-delegated work) and keeps the expensive model's context free of logs and search output.
+Sequential implementation, testing, debugging, documentation, and commits stay in the **main agent loop** with on-demand skills—avoiding cold-start re-reads and lossy handoffs. Subagents are reserved for the four boundaries where context isolation, parallel fan-out, or read-only independence clearly pays off:
 
-The roster follows three rules:
-
-1. **One job per agent**, with tools that match the job and instructions that keep the agent out
-   of adjacent work.
-2. **Default to the cheap tier.** Use a higher tier only when the task is ambiguous,
-   cross-cutting, high-risk, or long-horizon.
-3. **Small jobs go to micro agents.** Running a suite, committing, or applying a fix already shown
-   goes to a micro agent with a turn budget, so a larger agent does not spend its context on a
-   log.
-
-## The roster
-
-| Agent | Tier | Capabilities | Budget | Job | Skills loaded at start |
+| Agent | Tier | Capabilities | Budget | Job | Preloaded skills |
 |---|---|---|---|---|---|
-| `scout` | micro | read, search, read-only shell, lsp | 40 turns | Locate, map, trace, count — reconnaissance before work | — |
-| `test-runner` | micro | read, search, shell | 30 turns, background | Run a suite, linter, or benchmark; report counts and each failure's first error | — |
-| `patcher` | micro | read, search, shell, edit, lsp | 25 turns | Apply one small edit already decided, and build it | — |
-| `committer` | micro | read, search, shell | 15 turns | Commit a finished change in the repository's style; never push | `project-conventions` |
-| `docs-writer` | economy | read, search, read-only shell, edit | — | PR text, tickets, ADRs, release notes | `work-docs` |
-| `researcher` | standard | read, search, read-only shell, web, apple-docs | 60 turns | Facts from documentation, specifications, and source, each cited | — |
-| `implementer` | standard | read, search, shell, edit, lsp, web, todo, agents, apple-docs | — | Turn a specified change into a small, verified diff | `engineering-practices` |
-| `test-engineer` | standard | read, search, shell, edit, lsp, todo, agents, apple-docs | — | TDD, regression tests, suite migration; judge meaningfulness | `testing` |
-| `debugger` | reasoning | read, search, shell, edit, lsp, web, todo, agents, apple-docs | — | Root-cause a crash, failing test, or hang; fix it with a regression test when asked | `debugging` |
-| `perf-engineer` | reasoning | read, search, shell, edit, lsp, web, todo, agents | — | Baseline, profile, change, re-measure; before and after with units | `performance-engineering` |
-| `verifier` | reasoning | read, search, shell, lsp | 60 turns | Reproduce a claim; CONFIRMED, REFUTED, or INCONCLUSIVE with evidence | — |
-| `code-reviewer` | reasoning | read, search, read-only shell, lsp, web, apple-docs | — | Correctness, architecture, simplification review, adversarial | `code-review` |
-| `security-auditor` | reasoning | read, search, read-only shell, lsp, web, apple-docs | — | Trust boundaries, memory safety, the iOS attack surface | `secure-coding`, `memory-safety` |
-| `orchestrator` | reasoning | everything but edit | — | Decompose, route to the cheapest capable specialist, synthesize | `planner` |
+| `scout` | micro | read, search, read-only shell, lsp | 40 turns | Fast parallel codebase reconnaissance without filling main context | — |
+| `researcher` | standard | read, search, read-only shell, web, apple-docs | 60 turns | Primary-source docs, specs, and release notes with citations | — |
+| `code-reviewer` | reasoning | read, search, read-only shell, lsp, web, apple-docs | — | Independent defect-first read-only review (correctness, security, tests, architecture) | `software-engineering` |
+| `verifier` | reasoning | read, search, shell, lsp | 60 turns | Adversarial reproduction and fresh verification of finished claims (never edits repo files) | — |
 
-Every agent also gets the `skills` capability, so it can load any other skill. The agents that
-delegate have an allowlist: `implementer` may start `scout`, `test-runner`, and `patcher`;
-`test-engineer`, `debugger`, and `perf-engineer` may start `scout` and `test-runner`; the
-orchestrator may start any agent.
+Every agent also gets the `skills` capability on harnesses that expose it, and Copilot agents carry `reasoning-effort`, `model` fallback lists, `tools` aliases, and preloaded `skills` matching the official VS Code / Copilot CLI / Copilot SDK schema.
 
 ## Read-only, per harness
 

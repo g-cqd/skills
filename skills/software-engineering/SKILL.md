@@ -83,9 +83,9 @@ See [references/planning-and-design.md](references/planning-and-design.md) when 
 ## 3. Technical & Interface Design
 
 - **Make illegal states unrepresentable.** Model state machines with sum types / enums carrying their valid payload; eliminate boolean pairs and nullable fields that must stay in sync.
-- **One source of truth.** Compute derived state; never store duplicate fields that can drift.
-- **Cohesion, boundaries, and seams.** Keep core logic pure and free of UI/OS frameworks so it runs identically in unit tests, CLI tools, and cross-platform builds. Inject external effects (clock, RNG, filesystem, network, process spawner) at the module boundary via narrow protocols or closures.
-- **Design for failure.** State invariants, error taxonomy, cancellation semantics, idempotency, and transactional rollback (no partial writes on failure; write temp file `O_EXCL | O_NOFOLLOW`, `fsync`, atomic rename).
+- **One source of truth.** Compute derived state; never store duplicate fields that can drift, never wrap a thread-safe backing store in an unmeasured in-memory mirror or extra lock, and never write a locally owned value to ambient global state only to read it back downstream.
+- **Cohesion, boundaries, and seams.** Keep core logic pure and free of UI/OS frameworks so it runs identically in unit tests, CLI tools, and cross-platform builds. Inject external effects and ambient state (clock, RNG, filesystem, network, process spawner, shared stores/settings) at the module boundary via narrow protocols or closures with production defaults; never regress seam count in a refactor by swapping an injected dependency for an inline singleton/global read or write, and match injection form to lifetime (pass values to short-lived/rebuilt consumers, live reader closures/streams to long-lived ones).
+- **Design for failure & state lifecycle.** State invariants, cold-start defaults, error taxonomy, cancellation semantics, idempotency, and transactional rollback (no partial writes on failure; write temp file `O_EXCL | O_NOFOLLOW`, `fsync`, atomic rename). Clear both persisted and in-memory state symmetrically across every exit/invalidation/rollback path; when retiring a persisted key or schema field, choose explicitly between immediate drop (harmless orphans) and a durable one-shot startup migration (sensitive or bulky data)—never leave partial cleanup inside a soon-to-be-deleted type.
 - **UI & interaction design.** Keep Views thin and pure (zero business logic, I/O, or sorting in render paths). Align elements optically (to visible glyph/icon bounds rather than raw frames), verify contrast in both light and dark appearances without clipping blurs or faking chrome, prefer native controls with `⌥` / `⌥⇧` progressive disclosure for power actions, back configurable behavior with strongly typed settings and sensible defaults, and handle `loading`/`empty`/`error`/`offline` states explicitly.
 - **Dependency & toolchain currency.** Adding a dependency is an architectural decision: prefer stdlib and OS frameworks, audit maintenance/license/transitives/privacy, pin by exact version or commit SHA, commit the lockfile, and wrap third-party types behind an internal boundary. Pinning is for reproducibility, never stagnation: keep toolchains, SDKs, dependencies, and CI actions continuously updated to their latest vetted releases in small, reviewed upgrades.
 
@@ -101,6 +101,8 @@ See [references/planning-and-design.md](references/planning-and-design.md) when 
 |---|---|
 | Speculative protocol, option, flag, or wrapper with 1 caller/conformer | Inline or delete; abstract on the third real use (Rule of Three) |
 | Pass-through layer making no decision | Collapse it |
+| Unmeasured in-memory mirror or lock over an already thread-safe store | Read/write through the backing store directly (eliminates drift and reference-type boilerplate) |
+| Inline singleton/global read or write replacing an injected seam | Inject narrow reader/writer or store with production default |
 | Nesting ≥ 3 levels or deep `else` chains | Flatten with `guard` / early returns |
 | Dead code, unused imports, stale feature flags, redundant comments | Delete (run dead-code & clone analyzers when present) |
 | Defensive check for an invariant already proved by types | Remove inside trusted core; **keep at trust boundaries** |
@@ -147,7 +149,7 @@ See [references/testing-and-debugging.md](references/testing-and-debugging.md) f
 - Never relax access control (`internal` → `public`) solely for tests, never mix refactor commits with behavior commits, and keep PRs reviewable in ~15 minutes.
 - **Pre-completion & verification budget:**
   1. Re-read the original request and verify every item (zero unrequested extras).
-  2. Batch edits first; run **one** debug build + formatter/linter, and run only narrow filtered unit tests (`≤ 30 s` total) when touching non-trivial logic or bugs. On nit/doc/comment/rebase tweaks to code that already built, run formatter/linter only (`--no-verify` if hooks rebuild) and push. Leave full suites, static-analysis gates, and simulator matrices to CI (run full suite locally only when no CI exists or when asked).
+  2. Batch edits first; run **one** debug build + formatter/linter, and run only narrow filtered unit tests (`≤ 30 s` total) when touching non-trivial logic or bugs. On nit/doc/comment/rebase tweaks to code that already built, run formatter/linter only (never bypass git hooks with `--no-verify`) and push. Leave full suites, static-analysis gates, and simulator matrices to CI (run full suite locally only when no CI exists or when asked).
   3. At the end of an interactive macOS or iOS app task, build and install the app once (using the project's signing/install flow) without stealing window focus or cursor control.
   4. Audit your diff for dead code, secrets, cross-scope leaks, and simplification opportunities; delete `/tmp` and scratch artifacts.
   5. Report concisely what changed, what was verified locally vs. delegated to CI, and any residual risks.

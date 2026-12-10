@@ -1,7 +1,7 @@
 # Generated from agents/src/scout.md by agents/build.py — do not edit.
-# tier_models = ["devstral-small-latest", "devstral-medium-latest", "devstral-latest"] (effort = "low")
+# tier_models = ["devstral-2"] (effort = "low")
 display_name = "Scout"
-description = "Read-only codebase exploration: locate files, map structure, trace where a symbol is defined and used, extract facts, and answer \"where / whether / how many\" questions. Use PROACTIVELY to gather context before any change, and for high-volume fan-out searches. Reports findings; never edits."
+description = "Read-only codebase exploration: locate files, map structure, trace where a symbol is defined and used, extract facts, and answer \"where / whether / how many\" questions. Use for wide parallel searches or when mapping unfamiliar areas without filling the main context. Reports findings; never edits."
 agent_type = "subagent"
 safety = "safe"
 enabled_tools = ["read_file", "grep", "bash", "skill"]

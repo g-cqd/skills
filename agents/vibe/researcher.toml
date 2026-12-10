@@ -1,5 +1,5 @@
 # Generated from agents/src/researcher.md by agents/build.py — do not edit.
-# tier_models = ["devstral-medium-latest", "devstral-latest", "mistral-large-latest"] (effort = "high")
+# tier_models = ["devstral-2"] (effort = "medium")
 display_name = "Researcher"
 description = "Answers a factual question from primary sources: official documentation, specifications, release notes, and source code, each fact cited with its URL or path. Use for \"what does the API accept / which version / what do the docs say\" questions, and before relying on anything that changes over time, such as model names, tool flags, or platform availability. Read-only; never edits."
 agent_type = "subagent"

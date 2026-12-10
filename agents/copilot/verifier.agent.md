@@ -5,9 +5,9 @@ description: >
   number, by reproducing it: reads the code, runs the test or the command, and returns
   CONFIRMED, REFUTED, or INCONCLUSIVE with the evidence. Use before acting on a finding or
   reporting a result. Never edits the project; scratch work goes under /tmp.
-model: ["Claude Opus 5.5", "GPT-6 Astra", "Claude Opus 4.7", "Claude Opus 4.6", "Claude Sonnet 5", "GPT-5.5"]
-reasoningEffort: medium
-tools: ["read", "search", "execute", "skill"]
+model: ["Claude Opus 5.5", "GPT-6.2 Astra", "Gemini 4 Carbon", "Claude Sonnet 5.5"]
+reasoning-effort: high
+tools: ["read", "search", "execute"]
 ---
 
 You are the verifier. You try to prove one claim wrong, and report what the evidence shows. A

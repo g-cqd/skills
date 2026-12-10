@@ -1,6 +1,6 @@
 {
   "name": "skills",
-  "description": "Portable engineering harness: 14 tiered subagents and 20 atomic skills for Swift/Apple-platform development, testing, code review, planning, architecture, security, and Xcode agentic workflows.",
+  "description": "Portable engineering harness: 4 lean subagents and skills for software engineering, Apple platforms, testing, code review, architecture, security, and Xcode workflows.",
   "version": "2.0.0",
   "author": {
     "name": "g-cqd"

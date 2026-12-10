@@ -1,141 +1,138 @@
 {
-  "_comment": "Model tier -> per-harness model fallback list and effort. This is the cost-control dial. Re-audit every few months: the best-value model in each class drifts, and stale mappings quietly eat the savings. Change ids here, re-run build.py, no agent edits needed. Each harness entry lists `models` in priority order (primary first, then fallbacks when a model is unavailable on the current account, plan, or organization policy). Harnesses whose agent schema accepts a model array (GitHub Copilot `.agent.md`) receive the full fallback list; harnesses whose agent schema requires a single string (Claude Code, Codex) receive `models[0]` and document the fallbacks; harnesses whose subagents inherit the session model (Mistral Vibe, Antigravity, OpenCode) use the list as the recommended tier preference.",
-  "_principle": "cheap fan-out, expensive judgment. Default agents to economy; spend reasoning only on ambiguous, cross-cutting, high-risk, or adversarial work where a wrong answer is expensive to detect.",
-  "_effort_note": "Effort is the primary intelligence/latency/cost control on current Claude models, and effort names do not mean the same amount of thinking across models, so re-run the sweep per model against your own evals rather than carrying a setting over. Claude Fable 5.1 at low effort is often competitive on cost per task with a smaller model at higher effort while scoring higher, so include it in the comparison for the economy and standard tiers. Two effort side effects matter for this roster: at low effort a model reaches for search and read tools less (the scout and docs-writer prompts compensate by requiring a read before any claim), and at xhigh/max a model can draft a long deliverable in its thinking before writing it, so keep reasoning-tier agents at high unless an eval shows a gain.",
+  "_comment": "Tier -> (models, effort) per harness. Edit here to change the cost dial or refresh model IDs, then run `python3 agents/build.py`. Every harness carries an ordered `models` fallback list (most capable / preferred first). Copilot accepts the list directly (`model: [...]`); Claude Code and Codex take `models[0]` and carry the rest as a `# fallback_models` comment; Vibe, OpenCode, and Antigravity record the list in a `# tier_models` comment.",
   "micro": {
-    "_use": "one small mechanical job with a clear stop: locate, run the tests, commit, apply a fix already shown. Failures are cheap to retry.",
+    "role": "Fast, cheap read-only search and triage (scout).",
     "claude": {
-      "models": ["sonnet", "claude-sonnet-5-5", "claude-sonnet-5", "claude-sonnet-4-6", "haiku", "claude-haiku-4-5"],
-      "effort": "low"
-    },
-    "codex": {
-      "models": ["gpt-6-luna", "gpt-5.6-luna", "gpt-6.1-sol", "gpt-6-sol", "gpt-5.5"],
+      "models": ["haiku", "claude-haiku-5-5", "sonnet"],
       "effort": "low"
     },
     "copilot": {
-      "models": ["Claude Sonnet 5", "GPT-6 Luna", "Claude Sonnet 4.6", "Claude Haiku 4.5", "GPT-5.4-mini"],
+      "models": ["Claude Haiku 5.5", "Gemini 3.8 Flash", "GPT-6 Luna", "MAI Code 2 Flash"],
+      "effort": "low"
+    },
+    "codex": {
+      "models": ["gpt-6-luna", "gpt-5.6-luna", "gpt-5.3-codex"],
       "effort": "low"
     },
     "vibe": {
-      "models": ["devstral-small-latest", "devstral-medium-latest", "devstral-latest"],
+      "models": ["devstral-2"],
       "effort": "low"
     },
     "opencode": {
-      "models": ["anthropic/claude-sonnet-5", "openai/gpt-6-luna", "anthropic/claude-haiku-4-5"],
+      "models": ["claude-haiku-5-5", "gemini-3.8-flash", "gpt-6-luna"],
       "effort": "low"
     },
     "agy": {
-      "models": ["flash_lite", "flash", "inherit"],
+      "models": ["gemini-3.8-flash", "gemini-4-argon"],
       "effort": "low"
     }
   },
   "economy": {
-    "_use": "mechanical, high-volume, low-risk: scanning, extraction, mapping, boilerplate, doc synthesis. Failures are cheap to retry.",
+    "role": "Lightweight verification and focused checks.",
     "claude": {
-      "models": ["sonnet", "claude-sonnet-5-5", "claude-sonnet-5", "claude-sonnet-4-6", "haiku"],
-      "effort": "medium"
-    },
-    "codex": {
-      "models": ["gpt-6-sol", "gpt-6.1-sol", "gpt-5.6-sol", "gpt-6-luna", "gpt-5.5"],
+      "models": ["sonnet", "claude-sonnet-5-5", "haiku"],
       "effort": "low"
     },
     "copilot": {
-      "models": ["Claude Sonnet 5", "GPT-6.1 Sol", "GPT-6 Sol", "Claude Sonnet 4.6", "Claude Haiku 4.5"],
-      "effort": "medium"
+      "models": ["Claude Sonnet 5.5", "GPT-6.1 Sol", "Gemini 4 Neon", "MAI Code 2"],
+      "effort": "low"
+    },
+    "codex": {
+      "models": ["gpt-6.1-sol", "gpt-6-sol", "gpt-5.3-codex"],
+      "effort": "low"
     },
     "vibe": {
-      "models": ["devstral-small-latest", "devstral-medium-latest", "devstral-latest"],
-      "effort": "medium"
+      "models": ["devstral-2"],
+      "effort": "low"
     },
     "opencode": {
-      "models": ["anthropic/claude-sonnet-5", "openai/gpt-6.1-sol", "openai/gpt-6-sol", "anthropic/claude-sonnet-4-6"],
-      "effort": "medium"
+      "models": ["claude-sonnet-5-5", "gpt-6.1-sol", "gemini-4-neon"],
+      "effort": "low"
     },
     "agy": {
-      "models": ["flash", "flash_lite", "inherit"],
-      "effort": "medium"
+      "models": ["gemini-4-neon", "gemini-3.8-flash"],
+      "effort": "low"
     }
   },
   "standard": {
-    "_use": "clear-scope local reasoning where tests or review catch most mistakes: implementing a specified change, writing tests.",
+    "role": "General research and solid multi-source synthesis (researcher).",
     "claude": {
-      "models": ["sonnet", "claude-sonnet-5-5", "claude-sonnet-5", "opus", "claude-opus-5-5", "claude-sonnet-4-6"],
-      "effort": "high"
-    },
-    "codex": {
-      "models": ["gpt-6-sol", "gpt-6.1-sol", "gpt-5.6-sol", "gpt-5.5"],
+      "models": ["sonnet", "claude-sonnet-5-5", "opus"],
       "effort": "medium"
     },
     "copilot": {
-      "models": ["Claude Sonnet 5", "GPT-6.1 Sol", "GPT-6 Sol", "Claude Sonnet 4.6", "GPT-5.5"],
-      "effort": "high"
+      "models": ["Claude Sonnet 5.5", "GPT-6.2 Sol", "Gemini 4 Neon", "MAI Code 2"],
+      "effort": "medium"
+    },
+    "codex": {
+      "models": ["gpt-6.2-sol", "gpt-6.1-sol", "gpt-5.3-codex"],
+      "effort": "medium"
     },
     "vibe": {
-      "models": ["devstral-medium-latest", "devstral-latest", "mistral-large-latest"],
-      "effort": "high"
+      "models": ["devstral-2"],
+      "effort": "medium"
     },
     "opencode": {
-      "models": ["anthropic/claude-sonnet-5", "openai/gpt-6.1-sol", "openai/gpt-6-sol", "anthropic/claude-opus-5-5"],
-      "effort": "high"
+      "models": ["claude-sonnet-5-5", "gpt-6.2-sol", "gemini-4-neon"],
+      "effort": "medium"
     },
     "agy": {
-      "models": ["inherit", "flash", "pro"],
-      "effort": "high"
+      "models": ["gemini-4-neon", "gemini-4-carbon"],
+      "effort": "medium"
     }
   },
   "reasoning": {
-    "_use": "ambiguous, cross-cutting, high-risk, long-horizon, or expensive-to-fix: architecture, adversarial review, security audit, planning and synthesis.",
+    "role": "Deep independent judgment: defect-first code review and adversarial verification (code-reviewer, verifier).",
     "claude": {
-      "models": ["opus", "claude-opus-5-5", "claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6", "sonnet"],
-      "effort": "medium"
-    },
-    "codex": {
-      "models": ["gpt-6-astra", "gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol", "gpt-5.5"],
+      "models": ["opus", "claude-opus-5-5", "sonnet"],
       "effort": "high"
     },
     "copilot": {
-      "models": ["Claude Opus 5.5", "GPT-6 Astra", "Claude Opus 4.7", "Claude Opus 4.6", "Claude Sonnet 5", "GPT-5.5"],
-      "effort": "medium"
+      "models": ["Claude Opus 5.5", "GPT-6.2 Astra", "Gemini 4 Carbon", "Claude Sonnet 5.5"],
+      "effort": "high"
+    },
+    "codex": {
+      "models": ["gpt-6.2-astra", "gpt-6.1-terra", "gpt-6-astra", "gpt-5.3-codex"],
+      "effort": "high"
     },
     "vibe": {
-      "models": ["devstral-latest", "mistral-large-latest", "devstral-medium-latest"],
+      "models": ["devstral-2"],
       "effort": "high"
     },
     "opencode": {
-      "models": ["anthropic/claude-opus-5-5", "openai/gpt-6-astra", "anthropic/claude-opus-4-7", "anthropic/claude-sonnet-5"],
+      "models": ["claude-opus-5-5", "gpt-6.2-astra", "gemini-4-carbon"],
       "effort": "high"
     },
     "agy": {
-      "models": ["pro", "inherit"],
+      "models": ["gemini-4-carbon", "claude-opus-5-5", "gemini-4-neon"],
       "effort": "high"
     }
   },
   "frontier": {
-    "_use": "On demand only: no agent defaults to this tier, and build.py refuses it in agents/src. When the user asks for the strongest model for one task, select it for that run in the harness (Claude Code /model, Codex --model) or run the agent with it there.",
+    "role": "On-demand only (never assigned as an agent default): select explicitly for one run when asked.",
     "claude": {
-      "models": ["fable", "claude-fable-5-1", "opus", "claude-opus-5-5", "claude-opus-4-8", "claude-opus-4-7"],
-      "effort": "high"
-    },
-    "codex": {
-      "models": ["gpt-6-astra", "gpt-6.1-sol", "gpt-6-sol", "gpt-5.5"],
-      "effort": "xhigh"
+      "models": ["claude-fable-5-2", "opus"],
+      "effort": "max"
     },
     "copilot": {
-      "models": ["Claude Fable 5.1", "Claude Opus 5.5", "GPT-6 Astra", "Claude Opus 4.7", "Claude Opus 4.6"],
-      "effort": "high"
+      "models": ["Claude Fable 5.2", "Claude Opus 5.5", "GPT-6.2 Astra"],
+      "effort": "max"
+    },
+    "codex": {
+      "models": ["gpt-6.2-astra", "gpt-6.1-terra", "gpt-5.3-codex"],
+      "effort": "xhigh"
     },
     "vibe": {
-      "models": ["devstral-latest", "mistral-large-latest"],
-      "effort": "xhigh"
+      "models": ["devstral-2"],
+      "effort": "high"
     },
     "opencode": {
-      "models": ["anthropic/claude-fable-5-1", "anthropic/claude-opus-5-5", "openai/gpt-6-astra"],
-      "effort": "xhigh"
+      "models": ["claude-fable-5-2", "claude-opus-5-5", "gpt-6.2-astra"],
+      "effort": "high"
     },
     "agy": {
-      "models": ["pro", "inherit"],
-      "effort": "xhigh"
+      "models": ["gemini-4-carbon", "claude-opus-5-5"],
+      "effort": "high"
     }
   }
 }
-

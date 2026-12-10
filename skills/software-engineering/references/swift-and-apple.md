@@ -78,6 +78,7 @@ Keep pure domain, parser, model, and layout modules free of `AppKit`, `UIKit`, `
   2. **`Mutex<Value>`** (`Synchronization` framework) for synchronous shared mutable state without async suspension; prefer `withLock` / `withLockIfAvailable`.
   3. **`Atomic<Value>`** for counters, flags, and cursors; use the **weakest correct memory ordering** (`.relaxed` for stats/counters, `.acquiring`/`.releasing` or `.acquiringAndReleasing` for publish/consume); never default to `.sequentiallyConsistent`.
   4. **Bare `actor`** only at a natural `async` boundary or when an invariant must span an `await` (remember actor reentrancy across every `await`!).
+  5. **Do not double-synchronize thread-safe stores:** when wrapping an already thread-safe backing store (e.g., `UserDefaults`), expose a stateless `Sendable` `struct` forwarding reads/writes rather than adding a `final class` + `Mutex` mirror unless profiling proves a hot-path bottleneck.
 - **Cancellation:** check `Task.isCancelled` / `try Task.checkCancellation()` inside loops, I/O stages, and parsers; cooperate with `withTaskCancellationHandler` for blocking/subprocess work.
 
 ---

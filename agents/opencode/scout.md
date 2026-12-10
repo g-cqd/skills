@@ -1,11 +1,11 @@
 ---
 description: >
   Read-only codebase exploration: locate files, map structure, trace where a symbol is defined
-  and used, extract facts, and answer "where / whether / how many" questions. Use PROACTIVELY
-  to gather context before any change, and for high-volume fan-out searches. Reports findings;
-  never edits.
+  and used, extract facts, and answer "where / whether / how many" questions. Use for wide
+  parallel searches or when mapping unfamiliar areas without filling the main context. Reports
+  findings; never edits.
 mode: subagent
-# tier_models: [anthropic/claude-sonnet-5, openai/gpt-6-luna, anthropic/claude-haiku-4-5] (effort: low)
+# tier_models: [claude-haiku-5-5, gemini-3.8-flash, gpt-6-luna] (effort: low)
 steps: 40
 permission:
   "*": deny
