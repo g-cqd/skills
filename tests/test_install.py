@@ -371,6 +371,46 @@ class ThirdPartySkillTests(InstallCase):
         result = self.install("--profile", "does-not-exist")
         self.assertEqual(result.returncode, 2)
 
+    def test_extra_skills_flag_and_env_link_nested_and_flat_overlays_with_minimal_profile(self):
+        base = pathlib.Path(self.directory.name)
+        nested = base / "nested-overlay"
+        (nested / "skills" / "org-one").mkdir(parents=True)
+        (nested / "skills" / "org-one" / "SKILL.md").write_text("---\nname: org-one\ndescription: x\n---\n")
+        flat = base / "flat-overlay"
+        (flat / "org-two").mkdir(parents=True)
+        (flat / "org-two" / "SKILL.md").write_text("---\nname: org-two\ndescription: x\n---\n")
+
+        result = self.install(
+            "--profile", "minimal",
+            "--extra-skills", str(nested),
+            extra={"AGENT_HARNESS_EXTRA_SKILLS": str(flat)},
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertLinks(self.root / "skills" / "org-one", nested / "skills" / "org-one")
+        self.assertLinks(self.root / "skills" / "org-two", flat / "org-two")
+        self.assertFalse((self.root / "skills" / "algorithms").exists())
+
+    def test_private_overlay_directory_is_auto_linked_unless_skipped(self):
+        base = pathlib.Path(self.directory.name)
+        source = base / "source"
+        (source / "skills" / "demo").mkdir(parents=True)
+        (source / "skills" / "demo" / "SKILL.md").write_text("---\nname: demo\ndescription: x\n---\n")
+        (source / "private" / "skills" / "internal-ops").mkdir(parents=True)
+        (source / "private" / "skills" / "internal-ops" / "SKILL.md").write_text(
+            "---\nname: internal-ops\ndescription: x\n---\n"
+        )
+        (source / "AGENTS.md").write_text("x")
+        (source / "install.sh").write_text(INSTALL.read_text())
+
+        skipped = self.install("--skip-private", script=source / "install.sh")
+        self.assertEqual(skipped.returncode, 0, skipped.stdout + skipped.stderr)
+        self.assertLinks(self.root / "skills" / "demo", source / "skills" / "demo")
+        self.assertFalse((self.root / "skills" / "internal-ops").exists())
+
+        linked = self.install(script=source / "install.sh")
+        self.assertEqual(linked.returncode, 0, linked.stdout + linked.stderr)
+        self.assertLinks(self.root / "skills" / "internal-ops", source / "private" / "skills" / "internal-ops")
+
 
 if __name__ == "__main__":
     unittest.main()

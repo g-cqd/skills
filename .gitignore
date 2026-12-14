@@ -11,3 +11,6 @@ __pycache__/
 
 # local canonical root, if someone points AGENT_HARNESS_ROOT into the repo
 /.agent-harness/
+
+# optional private skill overlay repository (auto-linked by install.sh unless --skip-private)
+/private/

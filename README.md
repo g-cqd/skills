@@ -23,7 +23,7 @@ git clone https://github.com/g-cqd/skills.git && cd skills
 ./install.sh --uninstall        # remove only the symlinks created by this script
 ```
 
-`--skip-submodules`, `--skip-xcode`, and `--skip-third-party` omit submodule skills, the Xcode pack, or both. Use `--harnesses claude,copilot,codex,vibe,agy,opencode,pi` to target specific harnesses.
+`--skip-submodules`, `--skip-xcode`, `--skip-third-party`, and `--skip-private` omit submodule skills, the Xcode pack, both, or an optional gitignored `private/` overlay. Use `--extra-skills DIR` (repeatable) or `AGENT_HARNESS_EXTRA_SKILLS=dir1:dir2` to link private or organization-specific skills without modifying this public repository. Use `--harnesses claude,copilot,codex,vibe,agy,opencode,pi` to target specific harnesses.
 
 Re-run `./install.sh` after `git pull`.
 

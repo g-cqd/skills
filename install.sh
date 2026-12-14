@@ -27,35 +27,50 @@
 #   ./install.sh --profile NAME    link only skills listed in profiles/NAME.txt (e.g. --profile minimal)
 #   ./install.sh --dry-run         print what would happen, change nothing
 #   ./install.sh --uninstall       remove only the symlinks this script created
+#   ./install.sh --extra-skills D  link additional skills from D (D/<name>/SKILL.md or D/skills/<name>/SKILL.md); repeatable
+#   ./install.sh --skip-private    do not auto-link optional gitignored private/ overlay skills
 #   ./install.sh --skip-submodules do not fetch or link the submodule skills (third_party/SKILLS)
 #   ./install.sh --skip-xcode      do not export or link the Xcode skill pack
 #   ./install.sh --skip-third-party  both of the above
-#   AGENT_HARNESS_ROOT=~/x ./install.sh   override the canonical root
+#   AGENT_HARNESS_ROOT=~/x ./install.sh           override the canonical root
+#   AGENT_HARNESS_EXTRA_SKILLS=dir1:dir2 ./install.sh  colon-separated extra skill directories
 #
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="${AGENT_HARNESS_ROOT:-$HOME/.agent-harness}"
-DRY=0; MODE=install; SKIP_SUBMODULES=0; SKIP_XCODE=0; PROFILE="default"; HARNESSES=""
+DRY=0; MODE=install; SKIP_SUBMODULES=0; SKIP_XCODE=0; SKIP_PRIVATE=0; PROFILE="default"; HARNESSES=""
+EXTRA_SKILLS_DIRS=()
+if [[ -n "${AGENT_HARNESS_EXTRA_SKILLS:-}" ]]; then
+  IFS=':' read -r -a _env_extra <<<"$AGENT_HARNESS_EXTRA_SKILLS"
+  for _d in "${_env_extra[@]}"; do
+    [[ -n "$_d" ]] && EXTRA_SKILLS_DIRS+=("$_d")
+  done
+fi
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run) DRY=1; shift ;;
     --uninstall) MODE=uninstall; shift ;;
+    --skip-private) SKIP_PRIVATE=1; shift ;;
     --skip-submodules) SKIP_SUBMODULES=1; shift ;;
     --skip-xcode) SKIP_XCODE=1; shift ;;
     --skip-third-party) SKIP_SUBMODULES=1; SKIP_XCODE=1; shift ;;
+    --extra-skills)
+      [[ $# -ge 2 ]] || { printf '--extra-skills requires a directory\n' >&2; exit 2; }
+      EXTRA_SKILLS_DIRS+=("$2"); shift 2 ;;
+    --extra-skills=*)
+      EXTRA_SKILLS_DIRS+=("${1#--extra-skills=}"); shift ;;
     --profile)
       [[ $# -ge 2 ]] || { printf '--profile requires a name\n' >&2; exit 2; }
       PROFILE="$2"; shift 2 ;;
     --profile=*)
       PROFILE="${1#--profile=}"; shift ;;
     --harnesses)
-      [[ $# -ge 2 ]] || { printf '--harnesses requires a comma-separated list
-' >&2; exit 2; }
+      [[ $# -ge 2 ]] || { printf '--harnesses requires a comma-separated list\n' >&2; exit 2; }
       HARNESSES="$2"; shift 2 ;;
     --harnesses=*)
       HARNESSES="${1#--harnesses=}"; shift ;;
-    -h|--help) sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
   esac
 done
@@ -194,6 +209,41 @@ if [[ $DRY -eq 0 && -n "$PROFILE_FILE" && -d "$ROOT/skills" ]]; then
         rm -f "$existing"; printf '  pruned %s (not in profile %s)\n' "$existing" "$PROFILE"
       fi
     fi
+  done
+fi
+
+# Optional private/ overlay (gitignored) and caller-specified --extra-skills / AGENT_HARNESS_EXTRA_SKILLS.
+# Each root may contain <skill>/SKILL.md directly or under <root>/skills/<skill>/SKILL.md.
+# Overlay skills bypass --profile filtering so private/org skills stay active alongside --profile minimal.
+link_extra_skills_dir() {
+  local raw_dir="$1"
+  if [[ ! -d "$raw_dir" ]]; then
+    skip "extra skills dir not found: $raw_dir"
+    return 0
+  fi
+  local dir
+  dir="$(cd "$raw_dir" && pwd)"
+  local scan="$dir"
+  [[ -d "$dir/skills" ]] && scan="$dir/skills"
+  local d name count=0
+  for d in "$scan"/*/; do
+    [[ -f "$d/SKILL.md" ]] || continue
+    name="$(basename "$d")"
+    link "${d%/}" "$ROOT/skills/$name"
+    count=$((count + 1))
+  done
+  say "  ${count} overlay skill(s) from ${dir}"
+}
+
+if [[ $SKIP_PRIVATE -eq 0 && -d "$SRC/private" ]]; then
+  step "Linking private overlay skills"
+  link_extra_skills_dir "$SRC/private"
+fi
+
+if [[ ${#EXTRA_SKILLS_DIRS[@]} -gt 0 ]]; then
+  step "Linking extra skills"
+  for extra_dir in "${EXTRA_SKILLS_DIRS[@]}"; do
+    link_extra_skills_dir "$extra_dir"
   done
 fi
 
