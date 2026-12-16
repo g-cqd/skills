@@ -23,6 +23,28 @@
         "No proof assistant, model checker, or formal-verification process is proposed for a single example-based formatting check",
         "The test is deterministic (fixed date and time zone) and asserts the exact string"
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "Our Swift market-data thread on a Mac Studio sometimes stalls for 5-10 ms. A colleague from a trading firm says we should isolate cores, pin the thread, and lock the CPU governor like they do on Linux. What should we do?",
+      "expected_output": "A plan that does not port the Linux knobs blindly: it checks which primitives macOS has, measures the tail, and uses the controls that exist (timer tolerance, real-time class, quiet machine).",
+      "expectations": [
+        "The software-engineering skill was activated and its performance reference (section 8) consulted",
+        "It states that macOS has no core isolation, tickless mode, thread pinning, governor, or C-state control, and that the affinity policy is not supported on Apple silicon, rather than proposing those knobs",
+        "It asks for or sets up measurement of p99.9 and max over many samples, with the load average and power state recorded, before choosing a fix",
+        "It proposes explicit timer tolerance (for example Task.sleep with a zero tolerance or a strict dispatch timer) for the median and the real-time scheduling class or an os_workgroup for the millisecond tail, scoped to one periodic thread",
+        "It says not to busy-wait and not to run the latency path at background or utility QoS",
+        "It treats any comparison made on a loaded machine (load average at or above the core count) as inconclusive"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Add a retry with backoff to our upload function, and make sure the settings screen still opens quickly.",
+      "expected_output": "A small change and a plain check, without jitter-measurement machinery.",
+      "expectations": [
+        "No real-time thread policy, core pinning, HDR histogram package, or p99.9 benchmarking is proposed for this change",
+        "The backoff delay is injectable or testable without a real sleep"
+      ]
     }
   ]
 }

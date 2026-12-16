@@ -6,7 +6,7 @@ description: >-
   safety, security hardening, CI/CD, and release delivery, with Swift and Apple platform
   guidance. Use when rephrasing requirements, planning work, designing APIs or UIs,
   coding, reviewing diffs, removing overengineering, testing, fuzzing, debugging,
-  proving or model-checking algorithms, profiling latency/memory/energy, hardening
+  proving or model-checking algorithms, profiling tail latency, OS jitter, memory, or energy, hardening
   apps/agents/CI, or shipping releases. Not for
   authoring agent skills, which is `skill-creator`.
 ---
@@ -32,6 +32,7 @@ Standalone, team- and language-agnostic engineering doctrine for high-assurance 
 §EVIDENCE  claim ⇒ executable proof (test | measurement | tool output) · ¬guess · ¬unmeasured perf claim
 §PROOF     ∀-input claim (selection ∧ closure ∧ verdict ∧ protocol) ⇒ machine-checked proof ∨ model check ·
            executable model · named hypotheses ∧ their providers · ¬vacuous · 0 sorry/axiom · code ↔ proof cited ∧ diff-tested
+§TAIL      latency claim ⇒ p99.9 ∧ max ∧ N ∧ per-round spread ∧ load average · ¬median alone · ¬port a Linux tuning knob before the macOS primitive is confirmed to exist
 §BOUNDARY  every external input ∷ hostile · canonicalize → validate · allowlist ≻ denylist · 0 cross-scope leaks
 §BUILD     batch slice ⇒ 1 debug build + lint · narrow unit test ≤ 30 s · skip rebuild on nit · CI owns full suites
 §WAIT      long command ⇒ harness background job tools · never fixed sleep · never steal focus · clean scratch
@@ -163,12 +164,14 @@ See [references/testing-and-debugging.md](references/testing-and-debugging.md) f
 **Attack order:** `do not do the work ≻ do less work (algorithm/batching) ≻ do it elsewhere/later (async/background) ≻ parallelize (check Amdahl ceiling) ≻ micro-optimize (layout/SIMD)`.
 
 Run audits across **four rounds** so CPU speedups never regress RAM or battery:
-1. **Latency & algorithms:** define `n`, prove worst-case bounds (zero O(n²) re-parsing, zero backtracking regex, zero main-thread SQLite/disk/shader compilation), measure `p50`/`p95`/`p99` (check for coordinated omission), precompile shaders (`.metallib`) and share GPU devices/pipelines/atlases.
+1. **Latency & algorithms:** define `n`, prove worst-case bounds (zero O(n²) re-parsing, zero backtracking regex, zero main-thread SQLite/disk/shader compilation), measure `p50`/`p95`/`p99`/`p99.9`/max (check for coordinated omission), precompile shaders (`.metallib`) and share GPU devices/pipelines/atlases.
 2. **Memory & UMA footprint:** measure `phys_footprint` / Max RSS at idle, peak, and post-drain; bound every cache/history/scrollback/index table; respond to OS memory-pressure notifications; eliminate accidental CoW copies, retained ASTs, and full-res offscreen snapshots; verify zero retain cycles and zero file-descriptor leaks (`leaks`, static ARC/resource analyzers).
 3. **Energy & wakeups:** target **0 idle wakeups/s** and 0 idle CPU%; eliminate sub-10 ms spin-poll loops (use event-driven notifications/`kqueue`); pause animations, display links, and snapshots when occluded or unfocused; assign background work to `.utility`/`.background` QoS (E-cores); adapt frame rate and effects to Low Power Mode and thermal state.
 4. **Isolated dynamic verification:** benchmark in release mode (`--scratch-path .build-release`), interleave A/B inside one binary where possible, report median + spread + hardware + load, and tag any unmeasured claim as `[unmeasured hypothesis]`.
 
-See [references/performance-memory-energy.md](references/performance-memory-energy.md) for cache-line rules (128 B Apple Silicon), SIMD/SWAR patterns, Metal/TBDR, and benchmark protocols.
+**Tail latency & OS jitter on macOS:** macOS has no core isolation, affinity, governor, or C-state control (`THREAD_AFFINITY_POLICY` returns `KERN_NOT_SUPPORTED` on Apple silicon). The controls that exist are timer tolerance (the median), the real-time scheduling class (the millisecond tail), and a quiet machine; spin-waits and `.background` QoS make tails worse. Measure before choosing, and compare tails only when `vm.loadavg` is below the core count.
+
+See [references/performance-memory-energy.md](references/performance-memory-energy.md) for cache-line rules (128 B Apple Silicon), SIMD/SWAR patterns, Metal/TBDR, benchmark protocols, and §8 on tail latency and OS jitter with measured numbers.
 
 ---
 
@@ -218,5 +221,5 @@ See [references/swift-and-apple.md](references/swift-and-apple.md) for the live 
 - [references/planning-and-design.md](references/planning-and-design.md) — Read when framing complex initiatives, writing ADRs/PRs/specs, designing APIs/UIs, or running simplification & code review passes.
 - [references/swift-and-apple.md](references/swift-and-apple.md) — Read when writing or reviewing Swift, SwiftUI, Metal, Keychain/CryptoKit, or Apple platform code.
 - [references/testing-and-debugging.md](references/testing-and-debugging.md) — Read when designing test strategies, Swift Testing suites, fuzzers, sanitizers, mutation testing, or diagnosing flaky/complex bugs.
-- [references/performance-memory-energy.md](references/performance-memory-energy.md) — Read when auditing or optimizing latency, tail distributions, UMA memory footprint, Apple Silicon SIMD/Metal, or battery/wakeups.
+- [references/performance-memory-energy.md](references/performance-memory-energy.md) — Read when auditing or optimizing latency, tail distributions and OS jitter (timers, QoS, real-time band, spin-waits), UMA memory footprint, Apple Silicon SIMD/Metal, or battery/wakeups.
 - [references/security-hardening-and-ci.md](references/security-hardening-and-ci.md) — Read when threat-modeling, auditing security boundaries, hardening parsers/crypto/agents/sandboxes (L0–L3), or securing CI/CD & release pipelines.

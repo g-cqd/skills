@@ -8,6 +8,7 @@
 - [5. Memory Footprint, UMA & Leak Prevention](#5-memory-footprint-uma--leak-prevention)
 - [6. Energy Efficiency, Wakeups & Thermal Adaptation](#6-energy-efficiency-wakeups--thermal-adaptation)
 - [7. Reproducible Benchmarking Protocol](#7-reproducible-benchmarking-protocol)
+- [8. Tail Latency & OS Jitter on macOS](#8-tail-latency--os-jitter-on-macos)
 
 ---
 
@@ -92,3 +93,75 @@ On Apple Unified Memory Architecture (UMA), GPU textures, offscreen snapshots, a
 3. **Rerun without rebuilding:** use `swift run -c release --scratch-path .build-release --skip-build ...` when sources did not change.
 4. **Report full context:** always report **median + spread (p95 / min–max)**, sample count `N`, units, hardware model, build mode, and system load average. Prefer process CPU time and instruction/cycle counts (`/usr/bin/time -l`, `perf stat`) alongside wall time; reserve exclusive full-machine runs for final absolute budget verification (e.g., cold start, idle/active RSS, input delay, action-to-action latency over a PTY).
 5. **Cross-pillar check:** every optimization report explicitly states whether RAM, tail latency, or energy/wakeups changed alongside throughput.
+
+---
+
+## 8. Tail Latency & OS Jitter on macOS
+
+Low-latency trading teams remove OS noise before touching application code: isolate cores (`isolcpus`, `nohz_full`), disable deep C-states and frequency scaling, respect NUMA topology, and judge a run by p99.9 and max rather than the median. Linux has a knob for each. macOS has different knobs and lacks some of those, so port the goal, not the knob. The percentile and coordinated-omission method is `performance-engineering`'s; this section covers what the OS lets you control.
+
+| Linux practice | macOS on Apple silicon (checked) | Use in Swift |
+|---|---|---|
+| Isolate cores, pin with `taskset` | No isolation, no tickless mode, no pinning. The SDK has no `pthread_setaffinity_np` or `sched_setaffinity`; `THREAD_AFFINITY_POLICY` (documented "experimental", an L2-sharing hint) returns `KERN_NOT_SUPPORTED` (46). | Change the thread's scheduling class instead: real-time band for a periodic deadline thread, `os_workgroup` for audio or frame-paced threads |
+| `performance` governor, no C-states | No governor or C-state control. You control timer precision, power source, Low Power Mode, and thermal state. | Explicit timer tolerance; read `isLowPowerModeEnabled` and `thermalState`; `ProcessInfo.beginActivity(options: .latencyCritical)` only if measured to help (Apple: "very few applications should need" it) |
+| Respect NUMA | Not applicable: one memory node (`hw.packages` is 1, no NUMA sysctls). The asymmetry is P versus E cores and clusters that share an L2 (M2 Pro: 3 P cores per L2, 4 E cores, 128 B lines), and QoS picks the core type. | A QoS class per task; keep latency-path work off `.utility` and `.background` |
+| p99.9 and p99.99 from HDR histograms | Same rule. `latency(1)` needs root. | `ordo-one/package-benchmark` (Histogram-backed percentiles, HDR export, macOS and Linux) |
+
+### What the knobs do (measured)
+
+Mac14,9 (M2 Pro, 6 P + 4 E cores), macOS 27.2, AC power, Swift 6.4 toolchain `-O`. Each row is three interleaved rounds of 5-6 s of independent 1 ms wake-ups; lateness is the wake time minus the requested time, in microseconds. The machine was not quiet: `vm.loadavg` was 21-93 on 10 cores (other builds running), which is what a loaded developer Mac does to tails. One machine, one session.
+
+| Thread configuration (`nanosleep`) | N | p50 | p99 | p99.9 | max |
+|---|---|---|---|---|---|
+| default | 12,836 | 258 | 4,033 | 7,171 | 16,823 |
+| QoS `.userInteractive` | 14,010 | 257 | 865 | 7,012 | 15,014 |
+| `beginActivity(.latencyCritical)` | 14,093 | 258 | 663 | 5,523 | 10,989 |
+| QoS `.background` | 175 | 31,344 | 1,366,767 | 7,616,712 | 7,616,712 |
+| busy-wait, never sleeps | 12,946 | - | 8,258 | 19,431 | 50,505 |
+| real-time band (`THREAD_TIME_CONSTRAINT_POLICY`) | 17,940 | 3.4 | 6.7 | 9.3 | 19.0 |
+
+| Timer API (1 ms) | N | p50 | p99 | p99.9 | max |
+|---|---|---|---|---|---|
+| `Task.sleep`, no tolerance | 8,827 | 747 | 2,038 | 4,386 | 11,036 |
+| `Task.sleep`, `tolerance: .zero` | 11,648 | 273 | 1,531 | 7,329 | 22,111 |
+| `DispatchSource` one-shot, 1 ms leeway | 8,502 | 652 | 2,491 | 6,812 | 13,027 |
+| `DispatchSource` one-shot, `.strict`, 0 leeway | 13,548 | 28 | 1,008 | 3,562 | 6,788 |
+
+- **The median is timer leeway.** A zero tolerance cut `Task.sleep` from 747 to 273 µs, and `.strict` with zero leeway cut `DispatchSource` from 652 to 28 µs. QoS `.userInteractive` did not change the `nanosleep` median (258 versus 257 µs).
+- **The millisecond tail is scheduling.** For the default, QoS, `.latencyCritical`, and timer rows, p99.9 per round ranged from 0.95 to 10 ms with overlapping ranges, so none of them was separable from the default. Only the real-time band held microseconds (9-10 µs in all three rounds), at a load of 52-93.
+- **Busy-waiting protects nothing without isolation.** The spinning thread was preempted for up to 50 ms, a worse tail than sleeping (its p50 is 0 by construction: it measures how late the loop noticed the deadline). Apple says to eliminate spin-waits on Apple silicon.
+- **`.background` is not a latency class.** Median 31 ms. N=175 means its tail figure is a single sample.
+- **Not measured:** an idle machine, a thread that does real work or overruns its computation budget, the energy cost of strict timers or the real-time band, other chips or macOS versions, Intel Macs.
+
+### Rules
+
+1. **Check the primitive exists before porting a Linux tuning.** Search the SDK headers and man pages, then call it and read the status (`thread_policy_set` returned 46 for affinity).
+2. **Latency-path timers get an explicit tolerance** (`clock.sleep(for:tolerance:)`, `.strict` with zero leeway), only while the latency-critical activity runs. Idle polling stays event-driven (§6): precision costs wakeups.
+3. **The real-time band is for one periodic thread with a known deadline and bounded work**, keep their number small, never for general responsiveness. For audio or frame-paced work, join the matching `os_workgroup` instead of hand-setting the policy. The header forces `computation` up to `constraint / 2`.
+4. **Never spin-wait.** Block on `os_unfair_lock`, `Mutex`, a condition, or a semaphore; avoid `pthread_yield_np`.
+5. **Never put latency-path work on `.utility` or `.background`**, and do not make a latency-path thread wait on work running at a lower QoS class.
+6. **Compare tails only on a quiet machine.** Record `vm.loadavg`, AC power, Low Power Mode, and per-round p99.9. If load is at or above the core count, or rounds differ by more than 2x, repeat quiet or report the comparison as inconclusive. Interleave A and B in one binary (§7).
+7. **Report p50, p99, p99.9, and max with N.** p99.9 needs at least 10,000 samples to mean anything; below 1,000 it is the max.
+
+On Linux, pinning plus the `performance` governor removes most benchmark noise. A Mac has no equivalent, so the quiet-machine rule above is the substitute; do not quote a percentage from the Linux claim.
+
+```swift
+import Darwin
+
+/// Puts the calling thread in the real-time band; returns the kernel's status (`KERN_SUCCESS` is 0).
+func enterRealTimeBand(period: UInt64, computation: UInt64, constraint: UInt64) -> kern_return_t {
+    var base = mach_timebase_info_data_t()
+    unsafe _ = mach_timebase_info(&base)
+    func ticks(_ nanoseconds: UInt64) -> UInt32 { UInt32(nanoseconds * UInt64(base.denom) / UInt64(base.numer)) }
+    var policy = thread_time_constraint_policy_data_t(
+        period: ticks(period), computation: ticks(computation), constraint: ticks(constraint), preemptible: 1)
+    let count = mach_msg_type_number_t(MemoryLayout<thread_time_constraint_policy_data_t>.size / MemoryLayout<integer_t>.size)
+    let thread = mach_thread_self()
+    defer { unsafe _ = mach_port_deallocate(mach_task_self_, thread) }
+    return withUnsafeMutablePointer(to: &policy) {
+        unsafe $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+            unsafe thread_policy_set(thread, thread_policy_flavor_t(THREAD_TIME_CONSTRAINT_POLICY), $0, count)
+        }
+    }
+}
+```

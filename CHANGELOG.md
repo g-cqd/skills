@@ -5,6 +5,12 @@ All notable changes to this repository. Dates are commit dates.
 ## Unreleased
 
 ### Added
+- `software-engineering`: tail latency and OS jitter on macOS. A `§TAIL` contract line, a paragraph in §7, and section 8 of
+  `references/performance-memory-energy.md`: the four HFT kernel-tuning practices (core isolation, no C-states or
+  frequency scaling, NUMA, p99.9 measurement) mapped to what macOS has. Measured on an M2 Pro: `THREAD_AFFINITY_POLICY`
+  returns `KERN_NOT_SUPPORTED`; timer tolerance moves the median (747 to 273 µs, and 652 to 28 µs with a strict
+  `DispatchSource`); only the real-time band moved the millisecond tail (p99.9 9 µs versus about 7 ms); busy-waiting and
+  `.background` QoS made it worse. Rules, a Swift 6 strict-memory-safety snippet, and evals for the trigger and a near miss.
 - `software-engineering`: algorithm checking. A `§PROOF` contract line, a paragraph in §5, and
   `references/formal-verification.md`: when to prove or model-check, readable statements on executable models,
   named hypotheses and their providers, non-vacuity, a small trusted base (no admitted steps, axiom audit, kernel
